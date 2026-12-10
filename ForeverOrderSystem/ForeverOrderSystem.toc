@@ -1,0 +1,27 @@
+## Interface: 16001
+## Title: Forever Order System
+## Title-zhCN: 代工订单
+## Title-zhTW: 代工訂單
+## Notes: Player-to-player crafting orders for WoW Forever: order from a crafter even while they are offline, pick crafters by price or rating, and settle by COD mail or in person.
+## Notes-zhCN: 玩家之间的代工订单：对方离线也能下单，按报价或评分挑选工匠，用付费邮件或见面交付。
+## Notes-zhTW: 玩家之間的代工訂單：對方離線也能下單，按報價或評分挑選工匠，用付費郵件或見面交付。
+## Author: kelu
+## Version: 1.0.0
+## X-License: GPL-3.0-or-later
+## IconTexture: Interface\AddOns\ForeverOrderSystem\Media\icon.png
+## SavedVariables: ForeverOrderSystemDB
+## AddonCompartmentFunc: ForeverOrderSystem_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: ForeverOrderSystem_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: ForeverOrderSystem_OnAddonCompartmentLeave
+
+Locale.lua
+Base.lua
+Codec.lua
+Orders.lua
+Reviews.lua
+Listings.lua
+Recipes.lua
+Comm.lua
+Mail.lua
+UI.lua
+Core.lua

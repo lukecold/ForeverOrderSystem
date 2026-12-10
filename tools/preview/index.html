@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>代工订单 · 界面预览</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #15171c; color: #ddd; font: 13px -apple-system, "PingFang SC", sans-serif; }
+  header { display: flex; gap: 10px; align-items: center; padding: 8px 14px; background: #0d0e12; border-bottom: 1px solid #2a2d35; }
+  header b { color: #ffd100; }
+  header button { background: #2a2d35; color: #ddd; border: 1px solid #3a3e48; border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+  header .info { margin-left: auto; color: #888; }
+  #wrap { padding: 12px; }
+  #stage { position: relative; transform-origin: 0 0; background: radial-gradient(#3a3f2f, #1b1d17); }
+  #stage > div { position: absolute; box-sizing: border-box; white-space: pre-wrap; overflow: hidden; line-height: 1.25; }
+  .frame.backdrop { border: 2px solid #6b6b6b; border-radius: 5px; }
+  .button { background: linear-gradient(#8a1c12, #4e0c06); border: 1px solid #b8860b; border-radius: 3px; color: #ffd100;
+            display: flex; align-items: center; justify-content: center; font-size: 12px; cursor: pointer; white-space: nowrap !important; }
+  .button:hover { filter: brightness(1.3); }
+  .button.locked { background: linear-gradient(#c0392b, #7a1a10); box-shadow: 0 0 6px #ffd100; }
+  .close { background: #7a1a10; border: 1px solid #b8860b; border-radius: 4px; color: #ffd100; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: bold; }
+  .check { border: 1px solid #aaa; background: #111; border-radius: 3px; cursor: pointer; color: #ffd100; font-weight: bold;
+           display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .edit { background: #000; border: 1px solid #555; border-radius: 3px; overflow: visible !important; }
+  .edit input { width: 100%; height: 100%; box-sizing: border-box; background: transparent; border: 0; color: #fff; font: 13px "PingFang SC", sans-serif; padding: 0 5px; outline: none; }
+  .text { pointer-events: none; }
+  .text.nowrap { white-space: nowrap !important; text-overflow: ellipsis; }
+  .text.gold { color: #ffd100; } .text.white { color: #fff; } .text.gray { color: #888; }
+  .row { cursor: pointer; } .row:hover { background: rgba(255,255,255,0.08); }
+  .texture { pointer-events: none; }
+  #error { display: none; margin: 12px; padding: 12px; background: #400; color: #fbb; white-space: pre-wrap; font: 12px Menlo, monospace; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <b>代工订单 · 界面预览</b>
+  <button id="undo">撤销一步</button>
+  <button id="reset">重置</button>
+  <span>改动代码后自动刷新；点击和输入都会生效。数据是样例。</span>
+  <span class="info" id="info"></span>
+</header>
+<div id="error"></div>
+<div id="wrap"><div id="stage"></div></div>
+<script>
+const stage = document.getElementById("stage");
+let version = -1, typing = null;
+
+function colorize(text) {
+  const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  let out = "", open = false;
+  for (const part of text.split(/(\|c[0-9a-fA-F]{8}|\|r)/)) {
+    if (/^\|c/.test(part)) { if (open) out += "</span>"; out += `<span style="color:#${part.slice(4)}">`; open = true; }
+    else if (part === "|r") { if (open) out += "</span>"; open = false; }
+    else out += esc(part);
+  }
+  return out + (open ? "</span>" : "");
+}
+
+async function send(path, body) {
+  const res = await fetch(path, { method: "POST", body: JSON.stringify(body || {}) });
+  draw(await res.json());
+}
+
+function draw(data) {
+  const err = document.getElementById("error");
+  if (data.error) { err.style.display = "block"; err.textContent = "Lua 出错：\n" + data.error; return; }
+  err.style.display = "none";
+  if (data.version === version) return;
+  version = data.version;
+  document.getElementById("info").textContent = `第 ${data.version} 次渲染 · 已回放 ${data.actions} 步操作`;
+  const focused = document.activeElement && document.activeElement.dataset.id;
+  const caret = focused && document.activeElement.selectionStart;
+  stage.style.width = data.w + "px"; stage.style.height = data.h + "px";
+  const scale = Math.min(1.4, (window.innerWidth - 24) / data.w);
+  stage.style.transform = `scale(${scale})`;
+  document.getElementById("wrap").style.height = (data.h * scale + 24) + "px";
+  stage.innerHTML = "";
+  const items = data.items.slice().sort((a, b) => a.z - b.z || a.id - b.id);
+  for (const it of items) {
+    if (it.w <= 0 && it.h <= 0 && it.kind !== "text") continue;
+    const el = document.createElement("div");
+    el.className = it.kind + (it.nowrap ? " nowrap" : "") + (it.backdrop ? " backdrop" : "") + (it.locked ? " locked" : "") + (it.color ? " " + it.color : "");
+    Object.assign(el.style, { left: it.x + "px", top: it.y + "px", width: it.w + "px", height: it.h + "px", zIndex: it.z * 1000 + it.id % 1000 });
+    if (it.bg) el.style.background = `rgba(${it.bg[0]*255},${it.bg[1]*255},${it.bg[2]*255},${it.bg[3]})`;
+    if (it.fill) el.style.background = `rgba(${it.fill[0]*255},${it.fill[1]*255},${it.fill[2]*255},${it.fill[3]})`;
+    if (it.kind === "text") {
+      el.style.fontSize = it.size + "px";
+      el.style.textAlign = (it.justify || "CENTER") === "LEFT" ? "left" : it.justify === "RIGHT" ? "right" : "center";
+      el.innerHTML = colorize(it.text || "");
+    } else if (it.kind === "button") {
+      el.innerHTML = colorize(it.text || "");
+    } else if (it.kind === "close") {
+      el.textContent = "✕";
+    } else if (it.kind === "check") {
+      el.textContent = it.checked ? "✓" : "";
+    } else if (it.kind === "edit") {
+      const input = document.createElement("input");
+      input.value = it.text || ""; input.dataset.id = it.id;
+      input.addEventListener("input", () => {
+        clearTimeout(typing);
+        typing = setTimeout(() => send("/action", { kind: "text", id: it.id, value: input.value }), 350);
+      });
+      input.addEventListener("keydown", e => { if (e.key === "Enter") send("/action", { kind: "enter", id: it.id }); });
+      el.appendChild(input);
+      if (String(it.id) === focused) setTimeout(() => { input.focus(); input.setSelectionRange(caret, caret); });
+    } else if (it.kind === "frame" && it.click) {
+      el.classList.add("row");
+    }
+    if (it.click && it.kind !== "edit") el.addEventListener("click", e => { e.stopPropagation(); send("/action", { kind: "click", id: it.id }); });
+    if (it.wheel) el.addEventListener("wheel", e => { e.preventDefault(); send("/action", { kind: "wheel", id: it.id, value: e.deltaY > 0 ? -1 : 1 }); });
+    stage.appendChild(el);
+  }
+}
+
+async function poll() {
+  try { draw(await (await fetch("/state")).json()); } catch (e) {}
+  setTimeout(poll, 800);
+}
+document.getElementById("reset").onclick = () => send("/reset");
+document.getElementById("undo").onclick = () => send("/undo");
+window.addEventListener("resize", () => { version = -1; });
+poll();
+</script>
+</body>
+</html>

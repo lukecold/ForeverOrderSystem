@@ -1,0 +1,33 @@
+name: release
+
+# Pushing a tag such as v1.0.1 tests the addon, then packages it (.pkgmeta) and uploads it to CurseForge
+# (the TOC's X-Curse-Project-ID, the CF_API_KEY secret of the "Curse Forge" environment) and to a GitHub
+# release.
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: Curse Forge
+    permissions:
+      contents: write
+    env:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install LuaJIT
+        run: sudo apt-get update && sudo apt-get install -y luajit
+      - name: Tests
+        run: |
+          luajit tests/run.lua
+          luajit tests/sim.lua
+          luajit tests/locale.lua
+          python3 -I tools/preview/overlaps.py
+      - name: Package and upload
+        uses: BigWigsMods/packager@v2

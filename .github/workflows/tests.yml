@@ -1,0 +1,23 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LuaJIT
+        run: sudo apt-get update && sudo apt-get install -y luajit
+      - name: Orders and codec
+        run: luajit tests/run.lua
+      - name: Two to five clients playing it through
+        run: luajit tests/sim.lua
+      - name: Translations
+        run: luajit tests/locale.lua
+      - name: Every screen in Chinese and English
+        run: python3 -I tools/preview/overlaps.py
+      - name: Release zip
+        run: python3 -I tools/package.py

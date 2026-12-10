@@ -1,0 +1,21 @@
+package-as: ForeverOrderSystem
+
+# The release notes on CurseForge and GitHub; not packaged.
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+# The addon is the ForeverOrderSystem folder inside the repository.
+move-folders:
+  ForeverOrderSystem/ForeverOrderSystem: ForeverOrderSystem
+
+ignore:
+  - tests
+  - tools
+  - dist
+  - art
+  - .github
+  - README.md
+  - README.zh-CN.md
+  - CURSEFORGE.md
+  - CHANGELOG.md
