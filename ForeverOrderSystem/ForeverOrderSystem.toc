@@ -8,6 +8,7 @@
 ## Author: kelu
 ## Version: 1.0.0
 ## X-License: GPL-3.0-or-later
+## X-Curse-Project-ID: 1865392
 ## IconTexture: Interface\AddOns\ForeverOrderSystem\Media\icon.png
 ## SavedVariables: ForeverOrderSystemDB
 ## AddonCompartmentFunc: ForeverOrderSystem_OnAddonCompartmentClick
