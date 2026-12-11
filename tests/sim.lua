@@ -197,6 +197,30 @@ local function newClient(name, opts)
       local title = widget("FontString", w)
       w.SetTitle = function(_, t) title.text = t end
     end
+    if template == "LargeMoneyInputFrameTemplate" then
+      -- the gold, silver and copper boxes; their amounts in copper, as the game's mixin has them
+      local function box()
+        local b = widget("EditBox", w)
+        b.HookScript = function(self, n, f)
+          local old = self.scripts[n]
+          self.scripts[n] = function(...) if old then old(...) end f(...) end
+        end
+        b.SetAmount = function(self, n) self.text = tostring(n) end
+        b.GetAmount = function(self) return tonumber(self.text) or 0 end
+        b.Clear = function(self) self.text = "" end
+        return b
+      end
+      w.GoldBox, w.SilverBox, w.CopperBox = box(), box(), box()
+      w.SetAmount = function(self, n)
+        self.GoldBox:SetAmount(math.floor(n / 10000))
+        self.SilverBox:SetAmount(math.floor((n % 10000) / 100))
+        self.CopperBox:SetAmount(n % 100)
+      end
+      w.GetAmount = function(self)
+        return self.GoldBox:GetAmount() * 10000 + self.SilverBox:GetAmount() * 100 + self.CopperBox:GetAmount()
+      end
+      w.Clear = function(self) self.GoldBox:Clear() self.SilverBox:Clear() self.CopperBox:Clear() end
+    end
     if name then env[name] = w end
     return w
   end
@@ -790,8 +814,9 @@ bo.click("公开我的服务：其他插件用户能看到我愿意做哪些单�
 bo.type("", "周末全天在线", svc)
 bo.click("Tailoring", svc)
 bo.click("Recipe101", svc)
-bo.type("", "1", svc)
-bo.type("", "3", svc)
+-- the boxes: the note, then gold, silver and copper of each price
+bo.typeAt(2, "1", svc)
+bo.typeAt(5, "3", svc)
 bo.click("保存报价", svc)
 advance(5)
 check(rawget(bo.find("Recipe101", svc), "right").text:find("自带 1金 · 包料 3金", 1, true), "Bo's listing shows both prices")
@@ -914,13 +939,19 @@ bo.fire("ADDON_LOADED", "Blizzard_Professions")
 advance(1)
 local side = bo.env.ForeverOrderSystemProfessionPanel
 check(side and side.shown and rawget(side, "recipe").text == "Recipe101", "the panel shows beside Bo's profession window, on the selected recipe")
+-- gold, silver and copper of the price with the customer's reagents, then of the full price
 bo.typeAt(1, "2", side)
-bo.typeAt(2, "4", side)
+bo.typeAt(2, "50", side)
+bo.typeAt(4, "200000", side)
+bo.click("保存报价", side)
+check(bo.said("价格不能超过") and bo.db.chars["Bo Chen"].listing.items[101].full == 30000,
+  "a price above what other players accept is refused")
+bo.typeAt(4, "4", side)
 bo.click("保存报价", side)
 if not bo.db.chars["Bo Chen"].listing.on then bo.click("公开我的服务", side) end
 advance(10)
 local listed = bo.db.chars["Bo Chen"].listing.items[101]
-check(listed.own == 20000 and listed.full == 40000, "prices saved from the panel go into Bo's listing")
+check(listed.own == 25000 and listed.full == 40000, "gold and silver saved from the panel go into Bo's listing")
 ann.slash("hello")
 advance(10)
 local annSees = ann.db.rulesets.PvE.listings["Bo Chen"]

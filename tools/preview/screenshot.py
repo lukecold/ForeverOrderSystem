@@ -51,7 +51,8 @@ class Art:
     FILES = {"uiframemetal2x": "UIFrameMetal2x.PNG", "uiframemetalhorizontal2x": "UIFrameMetalHorizontal2x.PNG",
              "uiframemetalvertical2x": "UIFrameMetalVertical2x.PNG", "uiframehorizontal": "UIFrameHorizontal.PNG",
              "uiframevertical": "UIFrameVertical.PNG", "uiframe": "UIFrame.PNG", "uiframetabs": "UIFrameTabs.PNG",
-             "redbutton2x": "redbutton2x.PNG", "commonsearch": "CommonSearch.PNG"}
+             "redbutton2x": "redbutton2x.PNG", "commonsearch": "CommonSearch.PNG",
+             "auctionhouse": "AuctionHouse.PNG", "moneyframe": "MoneyFrame.PNG"}
 
     def __init__(self):
         with open(os.path.join(ASSETS, "atlas.json")) as fh:
@@ -168,6 +169,14 @@ class Art:
             out += self.image("UI-CheckBox-Check.PNG", x, y, w, h)
         return out
 
+    def moneybox(self, x, y, w, h, coin):
+        """LargeMoneyInputBoxTemplate: the auction house's input field (LargeInputBoxTemplate,
+        its border inside the box) and the coin 10 points from its right edge."""
+        return (self.piece("auctionhouse-ui-inputfield-left", x, y, 8, h)
+                + self.piece("auctionhouse-ui-inputfield-middle", x + 8, y, w - 16, h)
+                + self.piece("auctionhouse-ui-inputfield-right", x + w - 8, y, 8, h)
+                + self.piece("Coin-" + coin.capitalize(), x + w - 22, y + h / 2 - 8, 12, 14))
+
     def editbox(self, x, y, w, h):
         """InputBoxTemplate (InputBoxVisualTemplate): a band 20 points high across the box's
         middle, from 5 points left of it to its right edge."""
@@ -277,6 +286,11 @@ def to_svg(data, locale, box):
             body.append(art.close(x, y, iw, ih))
         elif k == "check":
             body.append(art.checkbox(x, y, iw, ih, it.get("checked")))
+        elif k == "edit" and it.get("coin"):
+            body.append(art.moneybox(x, y, iw, ih, it["coin"]))
+            if it.get("text"):
+                body.append(text_svg(dict(it, x=x, y=y + (ih - 14) / 2 - 1, w=iw - 26, size=14, justify="RIGHT",
+                                          nowrap=True), font, "#ffffff"))
         elif k == "edit":
             body.append(art.editbox(x, y, iw, ih))
             if it.get("text"):

@@ -15,7 +15,7 @@ local L = ns.L
 local P = {}
 ns.Professions = P
 
-local W, H = 280, 490
+local W, H = 280, 510
 local panel        -- beside the game's window
 local pane         -- in Daylight UI's
 local daylightRecipe
@@ -104,50 +104,44 @@ local function fill(f, top)
     ns.refresh()
   end)
   -- one price a row: the captions are long in some languages
-  local ownLabel = k.label(f, L["自带材料价（金）"])
-  ownLabel:SetPoint("TOPLEFT", 12, at(-118))
-  f.own = k.editBox(f, 90)
-  f.own:SetPoint("TOPLEFT", 16, at(-134))
-  local fullLabel = k.label(f, L["包料价（金）"])
-  fullLabel:SetPoint("TOPLEFT", 12, at(-160))
-  f.full = k.editBox(f, 90)
-  f.full:SetPoint("TOPLEFT", 16, at(-176))
+  local ownLabel = k.label(f, L["自带材料价"])
+  ownLabel:SetPoint("TOPLEFT", 12, at(-116))
+  f.own = k.moneyInput(f, W - 24)
+  f.own:SetPoint("TOPLEFT", 12, at(-130))
+  local fullLabel = k.label(f, L["包料价"])
+  fullLabel:SetPoint("TOPLEFT", 12, at(-170))
+  f.full = k.moneyInput(f, W - 24)
+  f.full:SetPoint("TOPLEFT", 12, at(-184))
   f.save = k.button(f, L["保存报价"], 120, function()
     local rid = f.rid
     if not rid then return end
-    local own, full = k.readGold(f.own), k.readGold(f.full)
-    if (strtrim(f.own:GetText() or "") ~= "" and not own) or (strtrim(f.full:GetText() or "") ~= "" and not full) then
-      ns.print(L["价格应为不小于 0 的数字（单位：金）。"])
-      return
-    end
-    local ok, why = ns.Listings.set(rid, own, full)
+    local ok, why = ns.Listings.set(rid, f.own:GetAmount(), f.full:GetAmount())
     if not ok then
-      ns.print(why == "unknown" and L["你不会这个配方，不能登记。"]
-        or string.format(L["最多登记 %d 个配方。"], ns.Listings.MAX_ITEMS))
+      ns.print(k.listingRefused(why))
       return
     end
     ns.Comm.announce()
     ns.refresh()
   end)
-  f.save:SetPoint("TOPLEFT", 12, at(-204))
+  f.save:SetPoint("TOPLEFT", 12, at(-224))
   f.drop = k.button(f, L["不接这个"], 110, function()
     if f.rid and ns.Listings.set(f.rid, nil, nil) then
-      f.own:SetText("")
-      f.full:SetText("")
+      f.own:Clear()
+      f.full:Clear()
       ns.Comm.announce()
       ns.refresh()
     end
   end)
   f.drop:SetPoint("LEFT", f.save, "RIGHT", 8, 0)
   f.listed = k.label(f, "", "GameFontHighlightSmall")
-  f.listed:SetPoint("TOPLEFT", 12, at(-232))
+  f.listed:SetPoint("TOPLEFT", 12, at(-252))
   f.listed:SetWidth(W - 24)
 
   -- the orders we could take for it
   f.ordersTitle = k.label(f, "", "GameFontNormal")
-  f.ordersTitle:SetPoint("TOPLEFT", 12, at(-264))
+  f.ordersTitle:SetPoint("TOPLEFT", 12, at(-280))
   f.orders = k.makeList(f, W - 24, 150)
-  f.orders:SetPoint("TOPLEFT", 12, at(-284))
+  f.orders:SetPoint("TOPLEFT", 12, at(-300))
   f.orders.onSelect = function(item) f.picked = item.key end
   f.take = k.button(f, L["接单"], 100, function()
     local o = f.picked and ns.Orders.get(f.picked)
@@ -193,8 +187,8 @@ local function paint(f, rid)
   if known then
     local p = mine.items[rid]
     if f.rid ~= rid then
-      f.own:SetText(p and p.own and ns.UI.kit.goldText(p.own) or "")
-      f.full:SetText(p and p.full and ns.UI.kit.goldText(p.full) or "")
+      ns.UI.kit.showPrice(f.own, p and p.own)
+      ns.UI.kit.showPrice(f.full, p and p.full)
       f.picked = nil
     end
     f.on:SetChecked(mine.on)

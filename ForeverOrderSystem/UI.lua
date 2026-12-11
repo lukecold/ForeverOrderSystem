@@ -42,6 +42,25 @@ local function editBox(parent, width, maxBytes)
   return e
 end
 
+-- Gold, silver and copper boxes, as the auction house and the game's crafting-order form take
+-- a price (LargeMoneyInputFrameTemplate): GetAmount() and SetAmount() are in copper.
+-- onUserChange runs when the player types into any of the three.
+local function moneyInput(parent, width, onUserChange)
+  local m = CreateFrame("Frame", nil, parent, "LargeMoneyInputFrameTemplate")
+  m:SetSize(width or 200, 33)
+  if onUserChange then
+    for _, box in ipairs({ m.GoldBox, m.SilverBox, m.CopperBox }) do
+      box:HookScript("OnTextChanged", function(_, user) if user then onUserChange() end end)
+    end
+  end
+  return m
+end
+
+-- A listed price into the boxes: nil (not offered) leaves them empty.
+local function showPrice(m, copper)
+  if copper then m:SetAmount(copper) else m:Clear() end
+end
+
 local function check(parent, text)
   local c = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
   c:SetSize(22, 22)
@@ -215,15 +234,16 @@ local function stars(name, role)
   return avg and ("|cffffd100" .. ns.rating(avg, n) .. "|r") or ""
 end
 
--- A price in gold as typed into a box: "2.5" for 2g 50s.
+-- A price in gold for a list row: "2.5" for 2g 50s.
 local function goldText(copper)
   return (string.format("%.2f", (copper or 0) / 10000):gsub("%.?0+$", ""))
 end
 
-local function readGold(box)
-  local n = tonumber(strtrim(box:GetText() or ""))
-  if not n or n < 0 then return nil end
-  return math.floor(n * 10000 + 0.5)
+-- Why Listings.set refused a price, for the chat frame.
+local function listingRefused(why)
+  if why == "unknown" then return L["你不会这个配方，不能登记。"] end
+  if why == "price" then return string.format(L["价格不能超过 %s。"], ns.money(ns.Listings.MAX_PRICE)) end
+  return string.format(L["最多登记 %d 个配方。"], ns.Listings.MAX_ITEMS)
 end
 
 -- "自带 1金 · 包料 3金", a listed recipe's two prices.
@@ -548,7 +568,7 @@ local function newOrderPage(parent)
   end)
   page.ask:SetPoint("TOPLEFT", x, -104)
 
-  local y = -100 - (MAX_MATS / 2) * 22 - 12
+  local y = -100 - (MAX_MATS / 2) * 22 - 8
   -- each field's caption is shown and hidden with the field
   local captions = {}
   local function row(text, widget, dy)
@@ -564,10 +584,13 @@ local function newOrderPage(parent)
   page.qty:SetNumeric(true)
   page.qty:SetText("1")
   page.qty:SetScript("OnTextChanged", function(_, user) if user then page:Render() end end)
-  page.tip = row(L["佣金（金）"], editBox(page, 70))
-  page.tip:SetText("0")
   -- the crafter's listed price fills the commission until the customer types one
-  page.tip:SetScript("OnTextChanged", function(_, user) if user then form.tipAuto = false end end)
+  page.tip = moneyInput(page, 200, function() form.tipAuto = false end)
+  page.tip:SetAmount(0)
+  -- the boxes are taller than a text box, and their border is drawn inside them
+  row(L["佣金"], page.tip)
+  page.tip:SetPoint("TOPLEFT", x + FIELD - 5, y + 26 + 5)
+  y = y - 4
 
   page.byMail = check(page, L["付费邮件（工匠做好后到付寄给你）"])
   row(L["交付方式"], page.byMail, 2)
@@ -674,9 +697,8 @@ local function newOrderPage(parent)
   page.submit = button(page, L["发布订单"], 120, function()
     if not form.rid then return end
     local qty = tonumber(page.qty:GetText()) or 0
-    local gold = tonumber(page.tip:GetText())
-    if qty < 1 or qty > 999 or not gold or gold < 0 then
-      ns.print(L["数量应为 1-999，佣金应为不小于 0 的数字。"])
+    if qty < 1 or qty > 999 then
+      ns.print(L["数量应为 1-999。"])
       return
     end
     local mats = ns.Recipes.mats(form.rid)
@@ -699,7 +721,7 @@ local function newOrderPage(parent)
     end
     local o = ns.Orders.create({
       cust = ns.me(), crafter = crafter, guild = form.scope == "guild", rid = form.rid, qty = qty,
-      tip = math.floor(gold * 10000 + 0.5), deliv = form.deliv, own = own,
+      tip = page.tip:GetAmount(), deliv = form.deliv, own = own,
       digest = ns.Codec.digest(mats),
       when = ns.clip(page.when:GetText(), ns.Codec.MAX_WHEN),
       note = ns.clip(page.note:GetText(), ns.Codec.MAX_NOTE),
@@ -930,7 +952,7 @@ local function newOrderPage(parent)
         info = info .. "\n" .. L["报价："] .. priceText(offer) .. (listing.unverified and L[" |cffff8040（未核实）|r"] or "")
         if price then
           local qty = math.max(1, tonumber(self.qty:GetText()) or 1)
-          if form.tipAuto ~= false then self.tip:SetText(goldText(price * qty)) end
+          if form.tipAuto ~= false then self.tip:SetAmount(price * qty) end
           if not allOwn and not noneOwn then info = info .. L["\n部分自备：佣金按包料价预填，可自行修改"] end
         else
           info = info .. (which == "own" and L["\n|cffff8040他不接顾客自带材料的单|r"] or L["\n|cffff8040他不接包料的单|r"])
@@ -1244,7 +1266,7 @@ local function buildServices()
   end
   f.note:SetScript("OnEnterPressed", noteDone)
   f.note:SetScript("OnEditFocusLost", function() ns.Comm.announce() end)
-  local hint = label(f, L["每个配方可以填两个价，都是每件的价格（金）：顾客自带全部材料时的价，和你包材料时的价。空着表示不接这种。只能登记你会做的配方。"], "GameFontDisableSmall")
+  local hint = label(f, L["每个配方可以填两个价，都是每件的价格：顾客自带全部材料时的价，和你包材料时的价。空着或填 0 表示不接这种。只能登记你会做的配方。"], "GameFontDisableSmall")
   hint:SetPoint("TOPLEFT", 14, -92)
   hint:SetWidth(w - 28)
   hint:SetHeight(46)   -- room for three lines in a longer language
@@ -1272,36 +1294,30 @@ local function buildServices()
   f.recipe = label(f, "", "GameFontNormal")
   f.recipe:SetPoint("TOPLEFT", x, -146)
   f.recipe:SetWidth(w - x - 14)
-  local ownLabel = label(f, L["自带材料价（金）"])
-  ownLabel:SetPoint("TOPLEFT", x, -182)
-  f.own = editBox(f, 90)
-  f.own:SetPoint("TOPLEFT", x + 6, -198)
-  local fullLabel = label(f, L["包料价（金）"])
-  fullLabel:SetPoint("TOPLEFT", x, -228)
-  f.full = editBox(f, 90)
-  f.full:SetPoint("TOPLEFT", x + 6, -244)
+  local ownLabel = label(f, L["自带材料价"])
+  ownLabel:SetPoint("TOPLEFT", x, -176)
+  f.own = moneyInput(f, w - x - 14)
+  f.own:SetPoint("TOPLEFT", x, -190)
+  local fullLabel = label(f, L["包料价"])
+  fullLabel:SetPoint("TOPLEFT", x, -230)
+  f.full = moneyInput(f, w - x - 14)
+  f.full:SetPoint("TOPLEFT", x, -244)
   f.save = button(f, L["保存报价"], 90, function()
     local rid = f.list.selected
     if not rid then return end
-    local own, full = readGold(f.own), readGold(f.full)
-    if (strtrim(f.own:GetText() or "") ~= "" and not own) or (strtrim(f.full:GetText() or "") ~= "" and not full) then
-      ns.print(L["价格应为不小于 0 的数字（单位：金）。"])
-      return
-    end
-    local ok, why = ns.Listings.set(rid, own, full)
+    local ok, why = ns.Listings.set(rid, f.own:GetAmount(), f.full:GetAmount())
     if not ok then
-      ns.print(why == "unknown" and L["你不会这个配方，不能登记。"]
-        or string.format(L["最多登记 %d 个配方。"], ns.Listings.MAX_ITEMS))
+      ns.print(listingRefused(why))
       return
     end
     ns.Comm.announce()
     ns.refresh()
   end)
-  f.save:SetPoint("TOPLEFT", x, -278)
+  f.save:SetPoint("TOPLEFT", x, -284)
   f.drop = button(f, L["不接这个"], 90, function()
     if f.list.selected and ns.Listings.set(f.list.selected, nil, nil) then
-      f.own:SetText("")
-      f.full:SetText("")
+      f.own:Clear()
+      f.full:Clear()
       ns.Comm.announce()
       ns.refresh()
     end
@@ -1309,7 +1325,7 @@ local function buildServices()
   f.drop:SetPoint("LEFT", f.save, "RIGHT", 6, 0)
   f.editor = { ownLabel, f.own, fullLabel, f.full, f.save, f.drop }
   f.summary = label(f, "", "GameFontHighlightSmall")
-  f.summary:SetPoint("TOPLEFT", x, -318)
+  f.summary:SetPoint("TOPLEFT", x, -320)
   f.summary:SetWidth(w - x - 14)
 
   function f:Render()
@@ -1347,8 +1363,8 @@ local function buildServices()
       self.recipe:SetText(ns.Recipes.name(rid))
       if self.editing ~= rid then
         local p = mine.items[rid] or {}
-        self.own:SetText(p.own and goldText(p.own) or "")
-        self.full:SetText(p.full and goldText(p.full) or "")
+        showPrice(self.own, p.own)
+        showPrice(self.full, p.full)
         self.editing = rid
       end
     else
@@ -1445,8 +1461,8 @@ end
 
 -- What the profession window's panel (Professions.lua) builds with and does.
 UI.kit = {
-  label = label, button = button, editBox = editBox, check = check, panel = panel, makeList = makeList,
-  goldText = goldText, readGold = readGold, priceText = priceText, stars = stars,
+  label = label, button = button, check = check, makeList = makeList, moneyInput = moneyInput,
+  showPrice = showPrice, listingRefused = listingRefused, priceText = priceText,
 }
 UI.accept = acceptOrder
 UI.TAB_PENDING = TAB_PENDING

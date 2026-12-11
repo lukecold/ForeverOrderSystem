@@ -12,6 +12,7 @@ ns.Listings = Listings
 Listings.MAX_ITEMS = 60
 Listings.MAX_NOTE = 60
 local MAX_PRICE = 1000000000
+Listings.MAX_PRICE = MAX_PRICE
 local KEEP = 30 * 86400
 local UNVERIFIED_LIMIT, PER_RELAY = 200, 30
 
@@ -28,12 +29,15 @@ local function count(t)
 end
 
 -- Prices of one recipe in our listing; 0 or nil takes that price away. Only a recipe
--- this character knows can be listed. Returns true, or false and "unknown" or "full".
+-- this character knows can be listed, at prices others accept (MAX_PRICE). Returns true,
+-- or false and "unknown", "price" or "full".
 function Listings.set(rid, own, full)
   local l = Listings.mine()
   own = (own and own > 0) and math.floor(own) or nil
   full = (full and full > 0) and math.floor(full) or nil
-  if not own and not full then
+  if (own or 0) > MAX_PRICE or (full or 0) > MAX_PRICE then
+    return false, "price"
+  elseif not own and not full then
     l.items[rid] = nil
   elseif not ns.Recipes.known(rid) then
     return false, "unknown"

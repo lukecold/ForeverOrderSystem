@@ -171,6 +171,29 @@ env.CreateFrame = function(_, name, parent, template)
     w.chrome = "inset"
   elseif template == "PanelTabButtonTemplate" then
     w.w, w.h = 100, 32
+  elseif template == "LargeMoneyInputFrameTemplate" then
+    -- the gold, silver and copper boxes (Blizzard_MoneyFrame's Shared/MoneyInputFrame.xml)
+    local function box(coin, letters)
+      local b = new("edit", w, { coin = coin, letters = letters, h = 33, numeric = true })
+      b.SetAmount = function(self, n) self.text = tostring(n) end
+      b.GetAmount = function(self) return tonumber(self.text) or 0 end
+      b.Clear = function(self) self.text = "" end
+      return b
+    end
+    w.CopperBox, w.SilverBox, w.GoldBox = box("copper", 2), box("silver", 2), box("gold", 7)
+    w.CopperBox.w, w.SilverBox.w = 50, 50
+    w.CopperBox:SetPoint("RIGHT")
+    w.SilverBox:SetPoint("RIGHT", w.CopperBox, "LEFT", -6, 0)
+    w.GoldBox:SetPoint("LEFT")
+    w.GoldBox:SetPoint("RIGHT", w.SilverBox, "LEFT", -6, 0)
+    local copper, silver, gold = w.CopperBox, w.SilverBox, w.GoldBox
+    w.SetAmount = function(_, n)
+      copper:SetAmount(n % 100)
+      silver:SetAmount(math.floor((n % 10000) / 100))
+      gold:SetAmount(math.floor(n / 10000))
+    end
+    w.GetAmount = function() return copper:GetAmount() + silver:GetAmount() * 100 + gold:GetAmount() * 10000 end
+    w.Clear = function() copper:Clear() silver:Clear() gold:Clear() end
   end
   if kind == "check" then w.w, w.h = 22, 22 end
   if kind == "close" then w.w, w.h = 26, 26 end
@@ -458,6 +481,7 @@ for _, w in ipairs(widgets) do
     if type(w.color) == "table" then parts[#parts + 1] = '"fill":[' .. table.concat(w.color, ",") .. "]" end
     if w.bg then parts[#parts + 1] = '"bg":[' .. table.concat(w.bg, ",") .. "]" end
     if w.chrome then parts[#parts + 1] = '"chrome":' .. str(w.chrome) end
+    if w.coin then parts[#parts + 1] = '"coin":' .. str(w.coin) end
     if w.backdrop then parts[#parts + 1] = '"backdrop":true' end
     if w.checked then parts[#parts + 1] = '"checked":true' end
     if w.locked then parts[#parts + 1] = '"locked":true' end

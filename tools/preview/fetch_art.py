@@ -26,7 +26,8 @@ FILES = [
     "FrameGeneral/UI-Background-Marble.PNG", "FrameGeneral/UIFrameTabs.PNG",
     "FrameGeneral/UIFrameHorizontal.PNG", "FrameGeneral/UIFrameVertical.PNG", "Interface/FrameGeneral/UIFrame.PNG",
     "Buttons/redbutton2x.PNG", "Buttons/UI-Panel-Button-Up.PNG", "Buttons/UI-CheckBox-Up.PNG",
-    "Buttons/UI-CheckBox-Check.PNG", "COMMON/CommonSearch.PNG",
+    "Buttons/UI-CheckBox-Check.PNG", "COMMON/CommonSearch.PNG", "AUCTIONFRAME/AuctionHouse.PNG",
+    "MONEYFRAME/MoneyFrame.PNG",
 ]
 
 # the atlas pieces used, each with the texture it is read from (the client has other copies)
@@ -46,6 +47,9 @@ PIECES = {
     "RedButton-Exit": "redbutton2x",
     "common-search-border-left": "commonsearch", "common-search-border-middle": "commonsearch",
     "common-search-border-right": "commonsearch",
+    "auctionhouse-ui-inputfield-left": "auctionhouse", "auctionhouse-ui-inputfield-middle": "auctionhouse",
+    "auctionhouse-ui-inputfield-right": "auctionhouse",
+    "Coin-Gold": "moneyframe", "Coin-Silver": "moneyframe", "Coin-Copper": "moneyframe",
 }
 
 

@@ -116,7 +116,7 @@ local enUS = {
     "%d orders have not reached the other player; send them with Mail order in /fos.",
 
   -- New order page
-  ["数量"] = "Quantity", ["佣金（金）"] = "Commission (g)", ["交付方式"] = "Delivery",
+  ["数量"] = "Quantity", ["佣金"] = "Commission", ["交付方式"] = "Delivery",
   ["付费邮件（工匠做好后到付寄给你）"] = "COD mail (crafter mails it to you)",
   ["见面交易（如附魔）"] = "Trade in person (e.g. enchants)",
   ["可见面时间"] = "Available", ["备注"] = "Note", ["发给"] = "Send to",
@@ -126,7 +126,7 @@ local enUS = {
   ["收起"] = "Close", ["发布订单"] = "Post order",
   ["向工匠询问材料"] = "Ask a crafter", ["已向 %s 询问材料。"] = "Asked %s for the reagents.",
   ["会做这个配方的工匠现在都不在线。"] = "No crafter of this recipe is online.",
-  ["数量应为 1-999，佣金应为不小于 0 的数字。"] = "Quantity must be 1-999 and the commission a number of 0 or more.",
+  ["数量应为 1-999。"] = "Quantity must be 1-999.",
   ["请填写工匠的名字（带姓，如“艾琳 铁砧”）。"] = "Enter the crafter's full name, surname included.",
   ["%s 不会这个配方（根据他同步的配方表），换一位工匠或发给所有人。"] =
     "%s cannot make this recipe (by their synced recipe list); choose another crafter or send it to everyone.",
@@ -206,10 +206,10 @@ local enUS = {
   ["我的服务（公共工匠登记）"] = "My services (public crafter)",
   ["公开我的服务：其他插件用户能看到我愿意做哪些单、要价多少"] = "List my services: other addon users see what I make and my prices",
   ["说明"] = "Note",
-  ["每个配方可以填两个价，都是每件的价格（金）：顾客自带全部材料时的价，和你包材料时的价。空着表示不接这种。只能登记你会做的配方。"] =
-    "Prices per item, in gold: with the customer's reagents, and with yours. Leave one empty if you don't take that kind. Only recipes you know can be listed.",
-  ["自带材料价（金）"] = "Customer reagents (g)", ["包料价（金）"] = "Your reagents (g)", ["保存报价"] = "Save",
-  ["价格应为不小于 0 的数字（单位：金）。"] = "A price must be a number of gold, 0 or more.",
+  ["每个配方可以填两个价，都是每件的价格：顾客自带全部材料时的价，和你包材料时的价。空着或填 0 表示不接这种。只能登记你会做的配方。"] =
+    "Prices per item: with the customer's reagents, and with yours. Leave one empty or 0 if you don't take that kind. Only recipes you know can be listed.",
+  ["自带材料价"] = "Customer reagents", ["包料价"] = "Your reagents", ["保存报价"] = "Save",
+  ["价格不能超过 %s。"] = "A price can be at most %s.",
   ["你不会这个配方，不能登记。"] = "You do not know this recipe, so it cannot be listed.",
   ["最多登记 %d 个配方。"] = "At most %d recipes can be listed.", ["不接这个"] = "Remove",
   ["|cff808080未登记|r"] = "|cff808080not listed|r",
