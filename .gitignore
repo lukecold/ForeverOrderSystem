@@ -1,3 +1,5 @@
 dist/
 .DS_Store
 __pycache__/
+# game art and fonts the pictures are drawn with: not ours to publish
+tools/preview/assets/

@@ -207,7 +207,15 @@ env.GetTime = function() return 5000 + clock end
 env.GetBuildInfo = function() return "1.60.1", "71346", "Dec 9 2026", 16001 end
 env.WOW_PROJECT_ID, env.WOW_PROJECT_CAMELOT = 99, 99
 env.UnitName = function() return fixture.me:match("^(%S+) (%S+)$") end
-env.C_AddOns = { GetAddOnMetadata = function() return "1.0.0" end }
+local tocVersion = "?"
+do
+  local toc = io.open("ForeverOrderSystem/ForeverOrderSystem.toc")
+  if toc then
+    tocVersion = toc:read("*a"):match("## Version:%s*([^\r\n]+)") or "?"
+    toc:close()
+  end
+end
+env.C_AddOns = { GetAddOnMetadata = function() return tocVersion end }
 env.Enum = { GameRule = { HardcoreRuleset = 1, PvPRuleset = 2, RPRuleset = 3 } }
 env.C_GameRules = { IsGameRuleActive = function(rule) return rule == 3 end }
 env.C_Timer = {

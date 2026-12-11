@@ -83,7 +83,8 @@ client's locale code and translate the values.
 - `python3 -I tools/preview/overlaps.py` checks every screen, in Chinese and in English, for overlapping
   text, text cut short and text in the wrong language.
 - `python3 tools/preview/server.py` serves a live preview of the windows at http://127.0.0.1:8765, drawn
-  from the addon's own code; `python3 -I tools/preview/screenshot.py enUS` writes the pictures above.
+  from the addon's own code; `python3 -I tools/preview/screenshot.py enUS` writes the pictures above with
+  the game's interface art, which `python3 -I tools/preview/fetch_art.py` downloads first (not committed).
 - Pushing a tag `v*` tests, packages and uploads a release to CurseForge and GitHub.
 
 ## Licence

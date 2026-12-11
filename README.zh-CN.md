@@ -65,7 +65,7 @@
 
 - 测试：`luajit tests/run.lua`、`luajit tests/sim.lua`（多个客户端完整走一遍流程）和 `luajit tests/locale.lua`（翻译）。
 - `python3 -I tools/preview/overlaps.py` 在中文和英文下检查每个界面：文字重叠、文字放不下、出现另一种语言。
-- `python3 tools/preview/server.py` 在 http://127.0.0.1:8765 提供界面的实时预览（直接运行插件自己的代码）；`python3 -I tools/preview/screenshot.py zhCN` 生成上面的截图。
+- `python3 tools/preview/server.py` 在 http://127.0.0.1:8765 提供界面的实时预览（直接运行插件自己的代码）；`python3 -I tools/preview/screenshot.py zhCN` 用游戏自己的界面贴图生成上面的截图，贴图需先用 `python3 -I tools/preview/fetch_art.py` 下载（不进仓库）。
 - 推送 `v*` 标签会自动测试、打包，并发布到 CurseForge 和 GitHub。
 
 ## 许可协议
