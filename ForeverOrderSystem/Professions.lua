@@ -19,6 +19,7 @@ local W, H = 280, 510
 local panel        -- beside the game's window
 local pane         -- in Daylight UI's
 local daylightRecipe
+local dismissed    -- the player closed the panel; it stays shut until the profession window reopens
 
 local function call(fn, ...)
   if type(fn) ~= "function" then return false end
@@ -165,6 +166,7 @@ local function buildPanel()
   f:EnableMouse(true)
   if f.SetTitle then f:SetTitle(L["代工订单"]) end
   f:Hide()
+  if f.CloseButton then f.CloseButton:HookScript("OnClick", function() dismissed = true end) end
   fill(f, -14)
   ns.UI.skin(f)
   return f
@@ -216,7 +218,7 @@ function P.render()
   -- another addon may load the profession window before our saved data is read
   if not ns.db then return end
   if panel then
-    if wanted() then
+    if wanted() and not dismissed then
       panel:Show()
       paint(panel, selectedRecipe())
     else
@@ -247,7 +249,10 @@ local function attach()
   end
   local form = ProfessionsFrame.CraftingPage and ProfessionsFrame.CraftingPage.SchematicForm
   if form and type(form.Init) == "function" then hooksecurefunc(form, "Init", refresh) end
-  ProfessionsFrame:HookScript("OnHide", function() panel:Hide() end)
+  ProfessionsFrame:HookScript("OnHide", function()
+    dismissed = false
+    panel:Hide()
+  end)
   P.render()
 end
 

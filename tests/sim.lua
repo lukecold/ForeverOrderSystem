@@ -67,6 +67,12 @@ local function newClient(name, opts)
       if k == "SetText" then return function(self, s) self.text = tostring(s) end end
       if k == "GetText" then return function(self) return self.text end end
       if k == "SetScript" then return function(self, n, f) self.scripts[n] = f end end
+      if k == "HookScript" then
+        return function(self, n, f)
+          local old = self.scripts[n]
+          self.scripts[n] = function(...) if old then old(...) end f(...) end
+        end
+      end
       if k == "Show" then return function(self) self.shown = true end end
       if k == "Hide" then return function(self) self.shown = false end end
       if k == "SetShown" then return function(self, v) self.shown = v and true or false end end
@@ -939,6 +945,16 @@ bo.fire("ADDON_LOADED", "Blizzard_Professions")
 advance(1)
 local side = bo.env.ForeverOrderSystemProfessionPanel
 check(side and side.shown and rawget(side, "recipe").text == "Recipe101", "the panel shows beside Bo's profession window, on the selected recipe")
+bo.click("X", side)
+bo.fire("TRADE_SKILL_LIST_UPDATE")
+advance(1)
+check(not side.shown, "closed, the panel stays shut while Bo keeps using the profession window")
+pf.shown = false
+pf.scripts.OnHide(pf)
+pf.shown = true
+bo.fire("TRADE_SKILL_LIST_UPDATE")
+advance(1)
+check(side.shown, "and comes back the next time he opens it")
 -- gold, silver and copper of the price with the customer's reagents, then of the full price
 bo.typeAt(1, "2", side)
 bo.typeAt(2, "50", side)
