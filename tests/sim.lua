@@ -77,6 +77,16 @@ local function newClient(name, opts)
       if k == "Hide" then return function(self) self.shown = false end end
       if k == "SetShown" then return function(self, v) self.shown = v and true or false end end
       if k == "IsShown" then return function(self) return self.shown end end
+      if k == "IsVisible" then
+        return function(self)
+          local p = self
+          while p do
+            if not p.shown then return false end
+            p = p.parent
+          end
+          return true
+        end
+      end
       if k == "SetChecked" then return function(self, v) self.checked = v and true or false end end
       if k == "GetChecked" then return function(self) return self.checked end end
       if k == "RegisterEvent" then
@@ -1026,5 +1036,41 @@ end
 local all = table.concat(shown, " ")
 check(all:find("Shirts", 1, true) and all:find("Bags", 1, true), "its categories have English names")
 check(not all:find("[\228-\233][\128-\191][\128-\191]"), "and no Chinese shows anywhere: " .. all:sub(1, 120))
+
+-- With Daylight UI: its profession window carries the pane, and the game's window, parked
+-- out of sight but still open, gets no panel of its own
+local dee = newClient("Dee Sun", { recipes = MATS })
+local deeWindow = dee.env.CreateFrame("Frame")
+local deePane, deeEvents = nil, {}
+dee.env.DaylightUI = { API = { major = 1, For = function()
+  return {
+    RegisterSkin = function() end,
+    AttachCraftPane = function(width)
+      deePane = dee.env.CreateFrame("Frame", nil, deeWindow)
+      return deePane
+    end,
+    On = function(event, fn) deeEvents[event] = fn end,
+  }
+end } }
+dee.fire("ADDON_LOADED", "ForeverOrderSystem")
+dee.fire("PLAYER_LOGIN")
+local parking = dee.env.CreateFrame("Frame")
+local game = dee.env.CreateFrame("Frame", nil, parking)
+game.CraftingPage = dee.env.CreateFrame("Frame", nil, game)
+game.CraftingPage.SchematicForm = { currentRecipeInfo = { recipeID = 101 } }
+dee.env.ProfessionsFrame = game
+dee.fire("ADDON_LOADED", "Blizzard_Professions")
+deeEvents.CraftRecipeSelected(101)
+deeEvents.CraftShown()
+local deePanel = dee.env.ForeverOrderSystemProfessionPanel
+check(deePane and rawget(deePane, "recipe").text == "Recipe101", "Daylight UI's profession window shows the pane, on its recipe")
+check(not deePanel.shown, "and the game's window gets no panel while Daylight UI's is open")
+parking.shown = false
+deeWindow.shown = false
+deeEvents.CraftHidden()
+check(not deePanel.shown, "nor while the game's window is parked out of sight")
+parking.shown = true
+deeEvents.CraftHidden()
+check(deePanel.shown, "the game's window in sight, without Daylight UI's, has the panel")
 
 print(passed .. " checks passed")

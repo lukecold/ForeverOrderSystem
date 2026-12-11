@@ -49,9 +49,15 @@ local function ownProfession()
   return true
 end
 
+-- Daylight UI's profession window, with our pane on it, is the one the player sees.
+local function daylightOpen()
+  return pane ~= nil and pane:IsVisible()
+end
+
 local function wanted()
   local frame = _G.ProfessionsFrame
-  if not (frame and frame:IsShown()) then return false end
+  -- IsVisible: Daylight UI keeps the game's window open under a hidden frame
+  if not (frame and frame:IsVisible()) or daylightOpen() then return false end
   local page = frame.CraftingPage
   if page and not page:IsShown() then return false end
   return ownProfession()
@@ -277,6 +283,7 @@ local function attachDaylight()
     P.render()
   end)
   me.On("CraftShown", function() P.render() end)
+  me.On("CraftHidden", function() P.render() end)
   me.On("CraftProfessionChanged", function() daylightRecipe = nil P.render() end)
 end
 
