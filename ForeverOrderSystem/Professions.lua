@@ -1,18 +1,24 @@
 local _, ns = ...
 local L = ns.L
 
--- A panel beside the game's profession window (ProfessionsFrame, from the load-on-demand
--- Blizzard_Professions), for the profession the player is looking at: a button to the
--- addon's window, and for the selected recipe our listed prices and the orders we could
--- take. It is our own frame anchored to the window's right edge: nothing of the game's
--- frames is changed. It shows only on the player's own professions, not on another
--- player's linked one, a guild's, or an NPC's.
+-- A panel beside the profession window, for the profession the player is looking at: a
+-- button to the addon's window, and for the selected recipe our listed prices and the orders
+-- we could take. Two hosts, the same content:
+-- - the game's window (ProfessionsFrame, from the load-on-demand Blizzard_Professions): a
+--   window of the game's own kind, anchored outside its right edge; the game's frames are
+--   left as they are;
+-- - Daylight UI's own profession window, when the player uses it: the pane its API docks to
+--   that window's right edge, in its look, following its recipe events.
+-- Either shows only on the player's own professions, not on another player's linked one, a
+-- guild's, or an NPC's.
 
 local P = {}
 ns.Professions = P
 
-local W, H = 280, 470
-local panel
+local W, H = 280, 490
+local panel        -- beside the game's window
+local pane         -- in Daylight UI's
+local daylightRecipe
 
 local function call(fn, ...)
   if type(fn) ~= "function" then return false end
@@ -77,27 +83,21 @@ local function countOpen()
   return n
 end
 
-local function build()
+-- The panel's content on `f`; `top` is where it starts below the host's own title.
+local function fill(f, top)
   local k = ns.UI.kit
-  local f = k.panel(UIParent, W, H)
-  f:SetBackdropColor(0.05, 0.05, 0.07, 0.95)
-  f:EnableMouse(true)
-  _G.ForeverOrderSystemProfessionPanel = f
-  f:Hide()
-
-  local title = k.label(f, L["代工订单"], "GameFontNormal")
-  title:SetPoint("TOPLEFT", 12, -12)
+  local function at(y) return top + y end
   f.open = k.button(f, "", W - 24, function() ns.UI.show(ns.UI.TAB_PENDING) end)
-  f.open:SetPoint("TOPLEFT", 12, -34)
+  f.open:SetPoint("TOPLEFT", 12, at(-34))
 
   f.recipe = k.label(f, "", "GameFontNormal")
-  f.recipe:SetPoint("TOPLEFT", 12, -68)
+  f.recipe:SetPoint("TOPLEFT", 12, at(-68))
   f.recipe:SetWidth(W - 24)
   f.recipe:SetWordWrap(false)
 
   -- our prices for the selected recipe
   f.on = k.check(f, L["公开我的服务"])
-  f.on:SetPoint("TOPLEFT", 8, -88)
+  f.on:SetPoint("TOPLEFT", 8, at(-88))
   f.on:SetScript("OnClick", function(self)
     ns.Listings.setOn(self:GetChecked())
     ns.Comm.announce()
@@ -105,13 +105,13 @@ local function build()
   end)
   -- one price a row: the captions are long in some languages
   local ownLabel = k.label(f, L["自带材料价（金）"])
-  ownLabel:SetPoint("TOPLEFT", 12, -118)
+  ownLabel:SetPoint("TOPLEFT", 12, at(-118))
   f.own = k.editBox(f, 90)
-  f.own:SetPoint("TOPLEFT", 16, -134)
+  f.own:SetPoint("TOPLEFT", 16, at(-134))
   local fullLabel = k.label(f, L["包料价（金）"])
-  fullLabel:SetPoint("TOPLEFT", 12, -160)
+  fullLabel:SetPoint("TOPLEFT", 12, at(-160))
   f.full = k.editBox(f, 90)
-  f.full:SetPoint("TOPLEFT", 16, -176)
+  f.full:SetPoint("TOPLEFT", 16, at(-176))
   f.save = k.button(f, L["保存报价"], 120, function()
     local rid = f.rid
     if not rid then return end
@@ -129,7 +129,7 @@ local function build()
     ns.Comm.announce()
     ns.refresh()
   end)
-  f.save:SetPoint("TOPLEFT", 12, -204)
+  f.save:SetPoint("TOPLEFT", 12, at(-204))
   f.drop = k.button(f, L["不接这个"], 110, function()
     if f.rid and ns.Listings.set(f.rid, nil, nil) then
       f.own:SetText("")
@@ -140,14 +140,14 @@ local function build()
   end)
   f.drop:SetPoint("LEFT", f.save, "RIGHT", 8, 0)
   f.listed = k.label(f, "", "GameFontHighlightSmall")
-  f.listed:SetPoint("TOPLEFT", 12, -232)
+  f.listed:SetPoint("TOPLEFT", 12, at(-232))
   f.listed:SetWidth(W - 24)
 
   -- the orders we could take for it
   f.ordersTitle = k.label(f, "", "GameFontNormal")
-  f.ordersTitle:SetPoint("TOPLEFT", 12, -264)
+  f.ordersTitle:SetPoint("TOPLEFT", 12, at(-264))
   f.orders = k.makeList(f, W - 24, 150)
-  f.orders:SetPoint("TOPLEFT", 12, -284)
+  f.orders:SetPoint("TOPLEFT", 12, at(-284))
   f.orders.onSelect = function(item) f.picked = item.key end
   f.take = k.button(f, L["接单"], 100, function()
     local o = f.picked and ns.Orders.get(f.picked)
@@ -162,19 +162,24 @@ local function build()
   return f
 end
 
-function P.render()
-  -- another addon may load the profession window before our saved data is read
-  if not panel or not ns.db then return end
-  if not wanted() then
-    panel:Hide()
-    return
-  end
-  panel:Show()
-  local f = panel
+-- Beside the game's window: a window of its own kind, outside its right edge.
+local function buildPanel()
+  local f = CreateFrame("Frame", "ForeverOrderSystemProfessionPanel", UIParent, "ButtonFrameTemplate")
+  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(f) end
+  if f.Inset then f.Inset:Hide() end
+  f:SetSize(W, H)
+  f:EnableMouse(true)
+  if f.SetTitle then f:SetTitle(L["代工订单"]) end
+  f:Hide()
+  fill(f, -14)
+  ns.UI.skin(f)
+  return f
+end
+
+local function paint(f, rid)
   local n = countOpen()
   f.open:SetText(n > 0 and string.format(L["打开代工订单（%d 个可接）"], n) or L["打开代工订单"])
 
-  local rid = selectedRecipe()
   local known = rid and ns.Recipes.known(rid)
   for _, w in ipairs(f.editors) do w:SetShown(known) end
   f.drop:SetShown(false)
@@ -213,6 +218,20 @@ function P.render()
   f.view:SetShown(#rows > 0)
 end
 
+function P.render()
+  -- another addon may load the profession window before our saved data is read
+  if not ns.db then return end
+  if panel then
+    if wanted() then
+      panel:Show()
+      paint(panel, selectedRecipe())
+    else
+      panel:Hide()
+    end
+  end
+  if pane and pane:IsShown() and ownProfession() then paint(pane, daylightRecipe) end
+end
+
 local function place()
   local frame = _G.ProfessionsFrame
   if not frame or not panel then return end
@@ -223,7 +242,7 @@ end
 
 local function attach()
   if panel or not _G.ProfessionsFrame then return end
-  panel = build()
+  panel = buildPanel()
   place()
   local refresh = function() P.render() end
   if EventRegistry and EventRegistry.RegisterCallback then
@@ -240,6 +259,29 @@ end
 
 ns.on("TRADE_SKILL_LIST_UPDATE", function() P.render() end)
 ns.on("TRADE_SKILL_DATA_SOURCE_CHANGED", function() P.render() end)
+
+-- Daylight UI's profession window, when the player uses it: its pane, its recipe events.
+local function attachDaylight()
+  local API = ns.UI.daylight()
+  if pane or not API or not API.For then return end
+  local ok, me = pcall(API.For, "ForeverOrderSystem")
+  if not ok or type(me) ~= "table" or not me.AttachCraftPane or not me.On then return end
+  local okPane, p = pcall(me.AttachCraftPane, W)
+  if not okPane or not p then return end
+  pane = p
+  local title = ns.UI.kit.label(pane, L["代工订单"], "GameFontNormal")
+  title:SetPoint("TOPLEFT", 12, -14)
+  fill(pane, -14)
+  ns.UI.skin(pane)
+  me.On("CraftRecipeSelected", function(recipeID)
+    daylightRecipe = tonumber(recipeID)
+    P.render()
+  end)
+  me.On("CraftShown", function() P.render() end)
+  me.On("CraftProfessionChanged", function() daylightRecipe = nil P.render() end)
+end
+
+ns.on("PLAYER_LOGIN", attachDaylight)
 
 if EventUtil and EventUtil.ContinueOnAddOnLoaded then
   EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions", attach)

@@ -24,7 +24,6 @@ local enUS = {
   ["："] = ": ",
   ["。"] = ".",
   [" · "] = " · ",
-  ["关闭"] = "Close",
   ["搜索"] = "Search",
   ["档案"] = "Profile",
   ["这个客户端无法发出组队邀请。"] = "This client cannot send a party invite.",
@@ -184,7 +183,7 @@ local enUS = {
   ["默认 %d 分（未评价）"] = "%d by default (not rated)", ["%d 分"] = "%d / 5",
   ["不评价的订单按 %d 分计入对方的平均分。"] = "An unrated order counts as %d in their average.",
   ["提交评价"] = "Submit", ["评价 %s（%s）：%s×%d，%s"] = "Rate %s (%s): %s x%d, %s",
-  ["关闭档案"] = "Close", ["赞成这条评价"] = "Agree", ["反对这条评价"] = "Disagree", ["撤销表态"] = "Withdraw",
+  ["赞成这条评价"] = "Agree", ["反对这条评价"] = "Disagree", ["撤销表态"] = "Withdraw",
   ["（我）"] = " (me)", ["工匠评价"] = "As crafter", ["顾客评价"] = "As customer", ["（%d）"] = " (%d)",
   ["由顾客在订单完成或失败后写下；没评的订单按 %d 分计，标为“默认”。只显示评价人本人发给你的评价。"] =
     "By customers, after an order is completed or fails. Unrated counts as %d (\"by default\"). First-hand reviews only.",

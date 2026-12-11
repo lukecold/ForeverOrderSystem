@@ -5,6 +5,9 @@
 - A panel beside the game's profession window, on your own professions: open the addon from it (it shows
   how many orders you can take), list or change your prices for the selected recipe, and take the orders
   open for that recipe.
+- The windows are the game's own kind: its window art, title bar and close button, insets for the lists,
+  and the tabs along the window's foot. With Daylight UI they take its look, and the panel sits inside
+  Daylight UI's own profession window when you use it.
 
 ## 1.0.0
 

@@ -34,7 +34,8 @@ local FONT = {
 
 local TEMPLATE_KIND = {
   UIPanelButtonTemplate = "button", InputBoxTemplate = "edit", UICheckButtonTemplate = "check",
-  UIPanelCloseButton = "close", BackdropTemplate = "frame",
+  UIPanelCloseButton = "close", BackdropTemplate = "frame", ButtonFrameTemplate = "frame",
+  InsetFrameTemplate = "frame", PanelTabButtonTemplate = "tab",
 }
 
 local W = {}
@@ -103,6 +104,8 @@ function W:IsVisible()
   return true
 end
 function W:SetChecked(v) self.checked = v and true or false end
+function W:SetID(id) self.wid = id end
+function W:GetID() return self.wid end
 function W:GetChecked() return self.checked end
 function W:LockHighlight() self.locked = true end
 function W:UnlockHighlight() self.locked = false end
@@ -151,12 +154,43 @@ env.UIParent = new("frame", nil, { w = SCREEN_W, h = SCREEN_H, root = true })
 env.CreateFrame = function(_, name, parent, template)
   local kind = TEMPLATE_KIND[template] or "frame"
   local w = new(kind, parent or env.UIParent)
+  if template == "ButtonFrameTemplate" then
+    -- the game's window: its art, a title bar with the title centred, a close button
+    w.chrome = "window"
+    w.CloseButton = new("close", w, { w = 24, h = 24 })
+    w.CloseButton:SetPoint("TOPRIGHT", -2, -2)
+    w.CloseButton.scripts.OnClick = function() w.shown = false end
+    w.Inset = new("frame", w, { chrome = "inset" })
+    w.Inset:SetPoint("TOPLEFT", 4, -60)
+    w.Inset:SetPoint("BOTTOMRIGHT", -6, 26)
+    local title = new("text", w, { size = 14, color = "gold", wrap = false, justifyH = "CENTER" })
+    title:SetPoint("TOPLEFT", 40, -5)
+    title:SetPoint("TOPRIGHT", -40, -5)
+    w.SetTitle = function(_, t) title.text = t or "" end
+  elseif template == "InsetFrameTemplate" then
+    w.chrome = "inset"
+  elseif template == "PanelTabButtonTemplate" then
+    w.w, w.h = 100, 32
+  end
   if kind == "check" then w.w, w.h = 22, 22 end
   if kind == "close" then w.w, w.h = 26, 26 end
   if name then env[name] = w end
   return w
 end
 env.UISpecialFrames = {}
+env.ButtonFrameTemplate_HidePortrait = function() end
+env.PanelTemplates_SetNumTabs = function() end
+env.PanelTemplates_TabResize = function(tab, pad)
+  local plainText = tab.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  local width = 0
+  for ch in plainText:gmatch("[%z\1-\127\194-\244][\128-\191]*") do width = width + (#ch > 1 and 12 or 6.7) end
+  tab.w = math.max(64, width + 30 + (pad or 0))
+end
+env.PanelTemplates_SetTab = function(owner, id)
+  for _, child in ipairs(owner.children) do
+    if child.kind == "tab" then child.locked = child.wid == id end
+  end
+end
 env.GameTooltip = setmetatable({}, { __index = function() return function() end end })
 env.DEFAULT_CHAT_FRAME = { AddMessage = function() end }
 env.SlashCmdList = {}
@@ -213,13 +247,11 @@ env.ForeverOrderSystemDB = fixture.db(NOW)
 local PROFESSIONS = os.getenv("FOS_SCREEN") == "professions"
 env.EventUtil = { ContinueOnAddOnLoaded = function(_, fn) fn() end }
 if PROFESSIONS then
-  local pf = env.CreateFrame("Frame", "ProfessionsFrame", nil, "BackdropTemplate")
+  local pf = env.CreateFrame("Frame", "ProfessionsFrame", nil, "ButtonFrameTemplate")
   pf:SetSize(673, 520)
   pf:SetPoint("TOPLEFT", 40, -120)
-  pf:SetBackdrop({})
-  pf:SetBackdropColor(0.12, 0.1, 0.08, 1)
   local caption = pf:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  caption:SetPoint("TOPLEFT", 16, -14)
+  caption:SetPoint("TOPLEFT", 16, -34)
   caption:SetText(fixture.professionCaption)
   pf.CraftingPage = env.CreateFrame("Frame", nil, pf)
   pf.CraftingPage.SchematicForm = { currentRecipeInfo = { recipeID = fixture.professionRecipe } }
@@ -417,6 +449,7 @@ for _, w in ipairs(widgets) do
     if w.color and type(w.color) == "string" then parts[#parts + 1] = '"color":' .. str(w.color) end
     if type(w.color) == "table" then parts[#parts + 1] = '"fill":[' .. table.concat(w.color, ",") .. "]" end
     if w.bg then parts[#parts + 1] = '"bg":[' .. table.concat(w.bg, ",") .. "]" end
+    if w.chrome then parts[#parts + 1] = '"chrome":' .. str(w.chrome) end
     if w.backdrop then parts[#parts + 1] = '"backdrop":true' end
     if w.checked then parts[#parts + 1] = '"checked":true' end
     if w.locked then parts[#parts + 1] = '"locked":true' end

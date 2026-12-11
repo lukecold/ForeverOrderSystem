@@ -50,17 +50,72 @@ local function check(parent, text)
   return c
 end
 
+-- An inset, as the game's windows hold their lists and panes.
 local function panel(parent, width, height)
-  local p = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+  local p = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
   p:SetSize(width, height)
-  p:SetBackdrop({
-    bgFile = "Interface\\Buttons\\WHITE8x8",
-    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12,
-    insets = { left = 3, right = 3, top = 3, bottom = 3 },
-  })
-  p:SetBackdropColor(0, 0, 0, 0.45)
-  p:SetBackdropBorderColor(0.5, 0.5, 0.5, 1)
   return p
+end
+
+-- Daylight UI's plugin API (major version 1); nil without it.
+local function daylight()
+  local API = type(DaylightUI) == "table" and DaylightUI.API
+  if type(API) ~= "table" or API.major ~= 1 then return nil end
+  return API
+end
+UI.daylight = daylight
+
+-- With Daylight UI, its skin engine gives our windows its look: it hands its kit to a skin
+-- registered once, and windows made later are dressed with the kept kit. Without it the
+-- windows keep the game's own look.
+local daylightKit, skinAsked, skinWaiting, skinned = nil, false, {}, {}
+
+local function dress(f)
+  pcall(daylightKit.Window, f)
+  pcall(daylightKit.Auto, f)
+end
+
+-- Called again after a window makes new controls, it dresses those: Kit.Auto skips what it dressed.
+function UI.skin(f)
+  if daylightKit then
+    if skinned[f] then pcall(daylightKit.Auto, f) else dress(f) end
+    skinned[f] = true
+    return
+  end
+  if skinned[f] then return end
+  local API = daylight()
+  if not API or not API.For then return end
+  skinned[f] = true
+  skinWaiting[#skinWaiting + 1] = f
+  if skinAsked then return end
+  skinAsked = true
+  local ok, me = pcall(API.For, "ForeverOrderSystem")
+  if not ok or type(me) ~= "table" or not me.RegisterSkin then return end
+  pcall(me.RegisterSkin, "ForeverOrderSystem", function(Kit)
+    daylightKit = Kit
+    for _, each in ipairs(skinWaiting) do dress(each) end
+    skinWaiting = {}
+  end)
+end
+
+-- A window of the game's own kind: its art, title bar and close button. Dragged by any part.
+local function window(name, width, height, title, strata)
+  local f = CreateFrame("Frame", name, UIParent, "ButtonFrameTemplate")
+  if ButtonFrameTemplate_HidePortrait then ButtonFrameTemplate_HidePortrait(f) end
+  -- each page lays out insets of its own
+  if f.Inset then f.Inset:Hide() end
+  f:SetSize(width, height)
+  f:SetFrameStrata(strata or "HIGH")
+  f:SetToplevel(true)
+  f:EnableMouse(true)
+  f:SetMovable(true)
+  f:SetClampedToScreen(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", f.StartMoving)
+  f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  if f.SetTitle then f:SetTitle(title or "") end
+  if name then table.insert(UISpecialFrames, name) end
+  return f
 end
 
 -- A scrolling list of { key, left, right } items; list.onSelect(item) on click.
@@ -125,16 +180,13 @@ end
 local promptFrame
 local function prompt(title, default, onAccept)
   if not promptFrame then
-    local p = panel(UIParent, 340, 110)
+    local p = window("ForeverOrderSystemPrompt", 360, 150, L["代工订单"], "DIALOG")
     p:SetPoint("CENTER", 0, 120)
-    p:SetFrameStrata("DIALOG")
-    p:SetBackdropColor(0, 0, 0, 0.9)
-    p:EnableMouse(true)
-    p.title = label(p, "", "GameFontNormal")
-    p.title:SetPoint("TOPLEFT", 14, -14)
-    p.title:SetWidth(312)
+    p.title = label(p, "", "GameFontHighlight")
+    p.title:SetPoint("TOPLEFT", 16, -34)
+    p.title:SetWidth(328)
     p.edit = editBox(p, 300)
-    p.edit:SetPoint("TOPLEFT", 20, -50)
+    p.edit:SetPoint("TOPLEFT", 24, -84)
     p.ok = button(p, OKAY, 90, function()
       local cb, text = p.onAccept, p.edit:GetText()
       p:Hide()
@@ -146,6 +198,7 @@ local function prompt(title, default, onAccept)
     p.edit:SetScript("OnEnterPressed", function() p.ok:Click() end)
     p.edit:SetScript("OnEscapePressed", function() p:Hide() end)
     promptFrame = p
+    UI.skin(p)
   end
   promptFrame.title:SetText(title)
   promptFrame.edit:SetText(default or "")
@@ -579,7 +632,9 @@ local function newOrderPage(parent)
   -- the crafters of the chosen recipe, opened from the name box, by price or by rating
   local picker = panel(page, WIDTH - x - 16, 10)
   picker:SetFrameStrata("DIALOG")
-  picker:SetBackdropColor(0.04, 0.04, 0.06, 0.97)
+  local backing = picker:CreateTexture(nil, "BACKGROUND", nil, -8)
+  backing:SetAllPoints()
+  backing:SetColorTexture(0.03, 0.03, 0.03, 0.96)
   picker:EnableMouse(true)
   picker:SetPoint("TOPLEFT", page, "TOPLEFT", x - 6, nameY - 24)
   picker:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -10, 10)
@@ -1010,13 +1065,10 @@ end
 local rateFrame
 function UI.rate(o)
   if not rateFrame then
-    local f = panel(UIParent, 380, 230)
+    local f = window("ForeverOrderSystemRate", 380, 250, L["提交评价"], "DIALOG")
     f:SetPoint("CENTER", 0, 100)
-    f:SetFrameStrata("DIALOG")
-    f:SetBackdropColor(0, 0, 0, 0.92)
-    f:EnableMouse(true)
     f.title = label(f, "", "GameFontNormal")
-    f.title:SetPoint("TOPLEFT", 14, -14)
+    f.title:SetPoint("TOPLEFT", 14, -30)
     f.title:SetWidth(352)
     f.title:SetHeight(64)
     f.title:SetJustifyV("TOP")
@@ -1026,13 +1078,13 @@ function UI.rate(o)
         f.score = i
         f:Paint()
       end)
-      b:SetPoint("TOPLEFT", 16 + (i - 1) * 70, -86)
+      b:SetPoint("TOPLEFT", 16 + (i - 1) * 70, -102)
       f.scores[i] = b
     end
     f.text = editBox(f, 340, ns.Reviews.MAX_TEXT)
-    f.text:SetPoint("TOPLEFT", 22, -120)
+    f.text:SetPoint("TOPLEFT", 22, -136)
     f.hint = label(f, string.format(L["不评价的订单按 %d 分计入对方的平均分。"], ns.Reviews.DEFAULT_SCORE), "GameFontDisableSmall")
-    f.hint:SetPoint("TOPLEFT", 16, -148)
+    f.hint:SetPoint("TOPLEFT", 16, -164)
     f.hint:SetWidth(348)
     f.ok = button(f, L["提交评价"], 100, function()
       if not f.score then return end
@@ -1049,6 +1101,7 @@ function UI.rate(o)
       end
     end
     rateFrame = f
+    UI.skin(f)
   end
   local key, role, about = ns.Reviews.slot(o, ns.me())
   local mine = ns.Reviews.get(o)
@@ -1069,23 +1122,10 @@ local profile
 
 local function buildProfile()
   local w = 470
-  local f = panel(UIParent, w, 500)
+  local f = window("ForeverOrderSystemProfile", w, 520, L["档案"], "DIALOG")
   f:SetPoint("CENTER", 180, 0)
-  f:SetFrameStrata("DIALOG")
-  f:SetBackdropColor(0.05, 0.05, 0.07, 0.97)
-  f:EnableMouse(true)
-  f:SetMovable(true)
-  f:SetClampedToScreen(true)
-  f:RegisterForDrag("LeftButton")
-  f:SetScript("OnDragStart", f.StartMoving)
-  f:SetScript("OnDragStop", f.StopMovingOrSizing)
-  _G.ForeverOrderSystemProfile = f
-  table.insert(UISpecialFrames, "ForeverOrderSystemProfile")
-
   f.title = label(f, "", "GameFontNormalLarge")
-  f.title:SetPoint("TOPLEFT", 14, -12)
-  f.close = button(f, L["关闭档案"], 80, function() f:Hide() end)
-  f.close:SetPoint("TOPRIGHT", -10, -8)
+  f.title:SetPoint("TOPLEFT", 14, -30)
   f.tabs = {}
   for i, role in ipairs({ ns.Reviews.CRAFTER, ns.Reviews.CUSTOMER }) do
     local b = button(f, "", 150, function()
@@ -1093,22 +1133,22 @@ local function buildProfile()
       f.reviews.selected = nil
       f:Render()
     end)
-    b:SetPoint("TOPLEFT", 12 + (i - 1) * 156, -38)
+    b:SetPoint("TOPLEFT", 12 + (i - 1) * 156, -58)
     f.tabs[i] = b
   end
   f.score = label(f, "", "GameFontHighlightSmall")
   -- the score and the rule each have room for two lines
-  f.score:SetPoint("TOPLEFT", 14, -68)
+  f.score:SetPoint("TOPLEFT", 14, -88)
   f.score:SetWidth(w - 28)
   f.score:SetHeight(30)
   f.score:SetJustifyV("TOP")
   f.rule = label(f, "", "GameFontDisableSmall")
-  f.rule:SetPoint("TOPLEFT", 14, -100)
+  f.rule:SetPoint("TOPLEFT", 14, -120)
   f.rule:SetWidth(w - 28)
   f.rule:SetHeight(46)
   f.rule:SetJustifyV("TOP")
   f.reviews = makeList(f, w - 24, 208)
-  f.reviews:SetPoint("TOPLEFT", 12, -150)
+  f.reviews:SetPoint("TOPLEFT", 12, -170)
   f.reviews.onSelect = function() f:Render() end
   f.full = label(f, "", "GameFontHighlightSmall")
   f.full:SetPoint("TOPLEFT", f.reviews, "BOTTOMLEFT", 2, -8)
@@ -1181,35 +1221,20 @@ local services
 
 local function buildServices()
   local w, h = 690, 470
-  local f = panel(UIParent, w, h)
+  local f = window("ForeverOrderSystemServices", w, h, L["我的服务（公共工匠登记）"], "DIALOG")
   f:SetPoint("CENTER", 120, 0)
-  f:SetFrameStrata("DIALOG")
-  f:SetBackdropColor(0.05, 0.05, 0.07, 0.97)
-  f:EnableMouse(true)
-  f:SetMovable(true)
-  f:SetClampedToScreen(true)
-  f:RegisterForDrag("LeftButton")
-  f:SetScript("OnDragStart", f.StartMoving)
-  f:SetScript("OnDragStop", f.StopMovingOrSizing)
-  _G.ForeverOrderSystemServices = f
-  table.insert(UISpecialFrames, "ForeverOrderSystemServices")
-
-  local title = label(f, L["我的服务（公共工匠登记）"], "GameFontNormalLarge")
-  title:SetPoint("TOPLEFT", 14, -12)
-  local close = button(f, L["关闭"], 70, function() f:Hide() end)
-  close:SetPoint("TOPRIGHT", -10, -8)
 
   f.on = check(f, L["公开我的服务：其他插件用户能看到我愿意做哪些单、要价多少"])
-  f.on:SetPoint("TOPLEFT", 12, -40)
+  f.on:SetPoint("TOPLEFT", 12, -36)
   f.on:SetScript("OnClick", function(self)
     ns.Listings.setOn(self:GetChecked())
     ns.Comm.announce()
     ns.refresh()
   end)
   local noteLabel = label(f, L["说明"])
-  noteLabel:SetPoint("TOPLEFT", 16, -74)
+  noteLabel:SetPoint("TOPLEFT", 16, -70)
   f.note = editBox(f, 420, ns.Listings.MAX_NOTE)
-  f.note:SetPoint("TOPLEFT", 60, -70)
+  f.note:SetPoint("TOPLEFT", 60, -66)
   f.note:SetScript("OnTextChanged", function(self, user)
     if user then ns.Listings.setNote(self:GetText()) end
   end)
@@ -1220,13 +1245,13 @@ local function buildServices()
   f.note:SetScript("OnEnterPressed", noteDone)
   f.note:SetScript("OnEditFocusLost", function() ns.Comm.announce() end)
   local hint = label(f, L["每个配方可以填两个价，都是每件的价格（金）：顾客自带全部材料时的价，和你包材料时的价。空着表示不接这种。只能登记你会做的配方。"], "GameFontDisableSmall")
-  hint:SetPoint("TOPLEFT", 14, -96)
+  hint:SetPoint("TOPLEFT", 14, -92)
   hint:SetWidth(w - 28)
   hint:SetHeight(46)   -- room for three lines in a longer language
   hint:SetJustifyV("TOP")
 
   f.profs = makeList(f, 104, 300)
-  f.profs:SetPoint("TOPLEFT", 12, -146)
+  f.profs:SetPoint("TOPLEFT", 12, -142)
   f.profs.onSelect = function(item)
     f.prof = item.key
     f:Render()
@@ -1245,16 +1270,16 @@ local function buildServices()
 
   local x = 464
   f.recipe = label(f, "", "GameFontNormal")
-  f.recipe:SetPoint("TOPLEFT", x, -150)
+  f.recipe:SetPoint("TOPLEFT", x, -146)
   f.recipe:SetWidth(w - x - 14)
   local ownLabel = label(f, L["自带材料价（金）"])
-  ownLabel:SetPoint("TOPLEFT", x, -186)
+  ownLabel:SetPoint("TOPLEFT", x, -182)
   f.own = editBox(f, 90)
-  f.own:SetPoint("TOPLEFT", x + 6, -202)
+  f.own:SetPoint("TOPLEFT", x + 6, -198)
   local fullLabel = label(f, L["包料价（金）"])
-  fullLabel:SetPoint("TOPLEFT", x, -232)
+  fullLabel:SetPoint("TOPLEFT", x, -228)
   f.full = editBox(f, 90)
-  f.full:SetPoint("TOPLEFT", x + 6, -248)
+  f.full:SetPoint("TOPLEFT", x + 6, -244)
   f.save = button(f, L["保存报价"], 90, function()
     local rid = f.list.selected
     if not rid then return end
@@ -1272,7 +1297,7 @@ local function buildServices()
     ns.Comm.announce()
     ns.refresh()
   end)
-  f.save:SetPoint("TOPLEFT", x, -282)
+  f.save:SetPoint("TOPLEFT", x, -278)
   f.drop = button(f, L["不接这个"], 90, function()
     if f.list.selected and ns.Listings.set(f.list.selected, nil, nil) then
       f.own:SetText("")
@@ -1284,7 +1309,7 @@ local function buildServices()
   f.drop:SetPoint("LEFT", f.save, "RIGHT", 6, 0)
   f.editor = { ownLabel, f.own, fullLabel, f.full, f.save, f.drop }
   f.summary = label(f, "", "GameFontHighlightSmall")
-  f.summary:SetPoint("TOPLEFT", x, -322)
+  f.summary:SetPoint("TOPLEFT", x, -318)
   f.summary:SetWidth(w - x - 14)
 
   function f:Render()
@@ -1339,7 +1364,10 @@ local function buildServices()
 end
 
 function UI.services()
-  services = services or buildServices()
+  if not services then
+    services = buildServices()
+    UI.skin(services)
+  end
   services:Show()
   services:Render()
 end
@@ -1347,7 +1375,10 @@ end
 -- Opens `name`'s profile on the reviews of one role (the crafter reviews by default).
 function UI.profile(name, role)
   if not name or name == "" then return end
-  profile = profile or buildProfile()
+  if not profile then
+    profile = buildProfile()
+    UI.skin(profile)
+  end
   if profile.name ~= name then profile.reviews.selected = nil end
   profile.name, profile.role = name, role or profile.role or ns.Reviews.CRAFTER
   profile:Show()
@@ -1378,34 +1409,30 @@ local TAB_COUNTS = {
 }
 
 local function build()
-  frame = panel(UIParent, WIDTH, HEIGHT)
+  frame = window("ForeverOrderSystemFrame", WIDTH, HEIGHT,
+    L["代工订单"] .. "  |cffaaaaaa" .. ns.VERSION .. "  " .. L["规则集："] .. ns.rulesetName() .. "|r")
   frame:SetPoint("CENTER")
-  frame:SetFrameStrata("HIGH")
-  frame:SetBackdropColor(0.05, 0.05, 0.07, 0.95)
-  frame:EnableMouse(true)
-  frame:SetMovable(true)
-  frame:SetClampedToScreen(true)
-  frame:RegisterForDrag("LeftButton")
-  frame:SetScript("OnDragStart", frame.StartMoving)
-  frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
   frame:Hide()
-  _G.ForeverOrderSystemFrame = frame
-  table.insert(UISpecialFrames, "ForeverOrderSystemFrame")
 
-  local title = label(frame, L["代工订单"] .. "  |cffaaaaaa" .. ns.VERSION .. "  " .. L["规则集："] .. ns.rulesetName() .. "|r", "GameFontNormalLarge")
-  title:SetPoint("TOPLEFT", 14, -12)
-  local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-  close:SetPoint("TOPRIGHT", -2, -2)
   local mine = button(frame, L["我的档案"], 90, function() UI.profile(ns.me(), ns.Reviews.CRAFTER) end)
-  mine:SetPoint("TOPRIGHT", -34, -8)
+  mine:SetPoint("TOPRIGHT", -10, -28)
   local offer = button(frame, L["我的服务"], 90, function() UI.services() end)
   offer:SetPoint("RIGHT", mine, "LEFT", -6, 0)
 
+  -- the game's tabs along the window's foot, as its own windows have them
   for i, name in ipairs(TAB_NAMES) do
-    local tab = button(frame, L[name], 100, function() UI.show(i) end)
-    tab:SetPoint("TOPLEFT", 12 + (i - 1) * 104, -34)
+    local tab = CreateFrame("Button", "ForeverOrderSystemFrameTab" .. i, frame, "PanelTabButtonTemplate")
+    tab:SetID(i)
+    tab:SetText(L[name])
+    tab:SetScript("OnClick", function() UI.show(i) end)
+    if i == 1 then
+      tab:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 12, 2)
+    else
+      tab:SetPoint("LEFT", tabs[i - 1], "RIGHT", 3, 0)
+    end
     tabs[i] = tab
   end
+  if PanelTemplates_SetNumTabs then PanelTemplates_SetNumTabs(frame, #TAB_NAMES) end
 
   pages[1] = newOrderPage(frame)
   pages[2] = orderPage(frame, function(o, me) return o.cust == me end)
@@ -1413,6 +1440,7 @@ local function build()
     L["现在没有可以接的订单。指名给你的订单、公开订单和公会订单会出现在这里。"])
   pages[TAB_TAKEN] = orderPage(frame, taken, L["你还没有接过单。在“待接订单”里接单后，订单会移到这里。"])
   pages[5] = craftersPage(frame)
+  UI.skin(frame)
 end
 
 -- What the profession window's panel (Professions.lua) builds with and does.
@@ -1436,9 +1464,10 @@ function UI.render()
     end
   end
   for i, tab in ipairs(tabs) do
-    if i == current then tab:LockHighlight() else tab:UnlockHighlight() end
     tab:SetText(L[TAB_NAMES[i]] .. (counts[i] and (" |cffffd100" .. counts[i] .. "|r") or ""))
+    if PanelTemplates_TabResize then PanelTemplates_TabResize(tab, 0) end
   end
+  if PanelTemplates_SetTab then PanelTemplates_SetTab(frame, current) end
   pages[current]:Render()
 end
 

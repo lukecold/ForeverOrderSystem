@@ -112,7 +112,24 @@ def to_svg(data, locale, box):
         k, x, y, iw, ih = it["kind"], it["x"], it["y"], it["w"], it["h"]
         if iw <= 0 and ih <= 0 and k != "text":
             continue
-        if k == "frame" and (it.get("bg") or it.get("backdrop")):
+        if k == "frame" and it.get("chrome") == "window":
+            # the game's window: stone-dark body, a metal rim, a darker title strip
+            parts.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4" fill="#141414" stroke="#8a7f70" stroke-width="3"/>'
+                         % (x, y, iw, ih))
+            parts.append('<rect x="%.1f" y="%.1f" width="%.1f" height="20" fill="#232120"/>' % (x + 2, y + 2, iw - 4))
+            parts.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#55504a" stroke-width="1"/>'
+                         % (x + 2, y + 22, x + iw - 2, y + 22))
+        elif k == "frame" and it.get("chrome") == "inset":
+            parts.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="2" fill="#090909" stroke="#3a3530" stroke-width="1.5"/>'
+                         % (x, y, iw, ih))
+        elif k == "tab":
+            fill = "#5b4226" if it.get("locked") else "#2e2012"
+            parts.append('<path d="M%.1f %.1f h%.1f v%.1f q0 6 -6 6 h%.1f q-6 0 -6 -6 z" fill="%s" stroke="#8a6a3a" stroke-width="1.5"/>'
+                         % (x, y, iw, ih - 10, -(iw - 12), fill))
+            label = dict(it, size=12, justify="CENTER", nowrap=True)
+            label["y"] = y + (ih - 12) / 2 - 4
+            parts.append(text_svg(label, FONT[locale], "#ffd100"))
+        elif k == "frame" and (it.get("bg") or it.get("backdrop")):
             r, g, b, a = it.get("bg", [0, 0, 0, 0.45])
             stroke = ' stroke="#6b6b6b" stroke-width="2"' if it.get("backdrop") else ""
             parts.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="5" fill="rgb(%d,%d,%d)" fill-opacity="%.2f"%s/>'
@@ -148,11 +165,11 @@ def to_svg(data, locale, box):
 
 def bounds(data):
     """The windows on screen and a margin around them."""
-    tops = [it for it in data["items"] if it.get("top") == it["id"] and it.get("backdrop")]
+    tops = [it for it in data["items"] if it.get("top") == it["id"] and (it.get("backdrop") or it.get("chrome"))]
     x1 = min(t["x"] for t in tops) - 12
     y1 = min(t["y"] for t in tops) - 12
     x2 = max(t["x"] + t["w"] for t in tops) + 12
-    y2 = max(t["y"] + t["h"] for t in tops) + 12
+    y2 = max(t["y"] + t["h"] for t in tops) + 40   # room for the tabs below the window
     return x1, y1, x2 - x1, y2 - y1
 
 

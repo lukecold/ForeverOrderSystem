@@ -16,7 +16,7 @@ import subprocess
 import sys
 import tempfile
 
-SOLID = {"text", "button", "check", "edit", "close"}
+SOLID = {"text", "button", "check", "edit", "close", "tab"}
 MIN_OVERLAP = 2.0
 
 
@@ -93,7 +93,7 @@ class Screen:
         items = self.data["items"]
         for it in items:
             shown = plain(it.get("text", ""))
-            if it.get("click") and (shown == text or shown.rsplit(" ", 1)[0] == text and shown.rsplit(" ", 1)[-1].isdigit()) and (not kind or it["kind"] == kind):
+            if it.get("click") and it["kind"] in ("button", "check", "close", "tab", "frame") and (shown == text or shown.rsplit(" ", 1)[0] == text and shown.rsplit(" ", 1)[-1].isdigit()) and (not kind or it["kind"] == kind):
                 return it
         for it in items:
             if it["kind"] == "text" and text in plain(it.get("text", "")):
@@ -149,7 +149,8 @@ def outside(data):
     found = []
     for it in data["items"]:
         top = by_id.get(it.get("top"))
-        if not top or top is it or it["kind"] not in SOLID or it["w"] <= 0 or it["h"] <= 0:
+        # tabs hang below their window's foot, as the game's do
+        if not top or top is it or it["kind"] not in SOLID or it["w"] <= 0 or it["h"] <= 0 or it["kind"] == "tab":
             continue
         if it["kind"] == "text" and not plain(it.get("text", "")).strip():
             continue
@@ -168,7 +169,7 @@ def wrong_language(data, locale):
     English one."""
     found = []
     for it in data["items"]:
-        if it["kind"] not in ("text", "button"):
+        if it["kind"] not in ("text", "button", "tab"):
             continue
         shown = plain(it.get("text", ""))
         if (CJK if locale == "enUS" else LATIN).search(shown):

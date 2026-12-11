@@ -186,7 +186,24 @@ local function newClient(name, opts)
     advance(0.2)
   end
 
-  env.CreateFrame = function(kind, _, parent) return widget(kind, parent) end
+  env.CreateFrame = function(kind, name, parent, template)
+    local w = widget(kind, parent)
+    if template == "ButtonFrameTemplate" then
+      -- its close button (shown as "X" here) and title, as the game's template has them
+      w.CloseButton = widget("Button", w)
+      w.CloseButton.text = "X"
+      w.CloseButton.scripts.OnClick = function() w.shown = false end
+      w.Inset = widget("Frame", w)
+      local title = widget("FontString", w)
+      w.SetTitle = function(_, t) title.text = t end
+    end
+    if name then env[name] = w end
+    return w
+  end
+  env.ButtonFrameTemplate_HidePortrait = function() end
+  env.PanelTemplates_SetNumTabs = function() end
+  env.PanelTemplates_SetTab = function() end
+  env.PanelTemplates_TabResize = function() end
   env.UIParent = widget("Frame")
   env.UISpecialFrames = {}
   env.DEFAULT_CHAT_FRAME = { AddMessage = function(_, s) c.chat[#c.chat + 1] = s end }
@@ -458,7 +475,7 @@ check(bo.sees("Ann Lee") and bo.find("顾客评价（1）") ~= nil and bo.find("
 check(bo.find("默认 4 分（未评价）") ~= nil, "from her order it opens on customer reviews: Bo's unrated one, as the default")
 bo.click("工匠评价（0）")
 check(bo.find("默认 4 分（未评价）") == nil and bo.sees("还没有作为工匠收到的评价"), "her crafter tab is separate, and empty")
-bo.click("关闭档案")
+bo.click("X", bo.env.ForeverOrderSystemProfile)
 check(bo.find("工匠评价（0）") == nil, "the profile closes")
 local doneRev = orderOf(ann, 101).rev
 ann.openMail()
