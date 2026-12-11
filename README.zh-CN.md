@@ -2,6 +2,8 @@
 
 # 代工订单
 
+**下载：**[CurseForge](https://www.curseforge.com/wow/addons/foreverordersystem)（CurseForge 客户端里选“魔兽世界：无限”也能搜到并安装），或 [GitHub Releases](https://github.com/lukecold/ForeverOrderSystem/releases) 里的安装包。
+
 《魔兽世界：无限》的玩家间代工订单。工匠离线也能下单，按报价或评分挑选工匠，用付费邮件或见面交付。不需要任何库或其他插件。
 
 ![下单](art/screenshots/zhCN-new-order.png)

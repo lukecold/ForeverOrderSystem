@@ -2,6 +2,9 @@
 
 # Forever Order System
 
+**Download:** [CurseForge](https://www.curseforge.com/wow/addons/foreverordersystem) (also in the CurseForge app, under WoW Forever), or the zip of a
+[GitHub release](https://github.com/lukecold/ForeverOrderSystem/releases).
+
 Player-to-player crafting orders for WoW Forever. Post an order to a crafter, even one who is offline,
 pick crafters by price or rating, and settle by COD mail or in person. No libraries or other addons needed.
 
