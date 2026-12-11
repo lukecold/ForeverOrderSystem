@@ -135,6 +135,7 @@ end
 
 return {
   me = me, spells = spells, items = items, mats = mats, db = db,
+  professionRecipe = 2330, professionCaption = t("炼金术（游戏自带的专业窗口，示意）", "Alchemy (the game's profession window, stand-in)"),
   guild = { { ERIN, true }, { SONYA, false } },
   online = { MORTON },
 }

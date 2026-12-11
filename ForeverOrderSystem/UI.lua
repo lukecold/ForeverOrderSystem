@@ -1415,9 +1415,18 @@ local function build()
   pages[5] = craftersPage(frame)
 end
 
+-- What the profession window's panel (Professions.lua) builds with and does.
+UI.kit = {
+  label = label, button = button, editBox = editBox, check = check, panel = panel, makeList = makeList,
+  goldText = goldText, readGold = readGold, priceText = priceText, stars = stars,
+}
+UI.accept = acceptOrder
+UI.TAB_PENDING = TAB_PENDING
+
 function UI.render()
   if profile and profile:IsShown() then profile:Render() end
   if services and services:IsShown() then services:Render() end
+  if ns.Professions then ns.Professions.render() end
   if not frame or not frame:IsShown() then return end
   for i, page in ipairs(pages) do page:SetShown(i == current) end
   local me, counts = ns.me(), {}

@@ -208,6 +208,23 @@ env.C_TradeSkillUI = {
 }
 env.ForeverOrderSystemDB = fixture.db(NOW)
 
+-- FOS_SCREEN=professions shows a stand-in for the game's profession window instead of the
+-- addon's own, with a recipe selected, for the panel beside it
+local PROFESSIONS = os.getenv("FOS_SCREEN") == "professions"
+env.EventUtil = { ContinueOnAddOnLoaded = function(_, fn) fn() end }
+if PROFESSIONS then
+  local pf = env.CreateFrame("Frame", "ProfessionsFrame", nil, "BackdropTemplate")
+  pf:SetSize(673, 520)
+  pf:SetPoint("TOPLEFT", 40, -120)
+  pf:SetBackdrop({})
+  pf:SetBackdropColor(0.12, 0.1, 0.08, 1)
+  local caption = pf:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  caption:SetPoint("TOPLEFT", 16, -14)
+  caption:SetText(fixture.professionCaption)
+  pf.CraftingPage = env.CreateFrame("Frame", nil, pf)
+  pf.CraftingPage.SchematicForm = { currentRecipeInfo = { recipeID = fixture.professionRecipe } }
+end
+
 local ns = {}
 for _, file in ipairs(FILES) do
   local chunk = assert(loadfile("ForeverOrderSystem/" .. file .. ".lua"))
@@ -234,7 +251,7 @@ for _, peer in ipairs(fixture.online) do
   fire("CHAT_MSG_ADDON", ns.PREFIX, "h;" .. (c and c.hash or "0") .. ";" .. (rev and rev.hash or "0") .. ";0", "WHISPER", peer)
 end
 settle()
-env.SlashCmdList.FOREVERORDERSYSTEM("")
+if not PROFESSIONS then env.SlashCmdList.FOREVERORDERSYSTEM("") end
 settle()
 
 -- Replay -----------------------------------------------------------------------------

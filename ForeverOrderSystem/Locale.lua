@@ -196,6 +196,13 @@ local enUS = {
   ["选一条评价查看全文，并可表示赞成或反对。"] = "Pick a review to read it whole, and to agree or disagree.",
   ["还没有作为工匠收到的评价。"] = "No reviews as a crafter yet.", ["还没有作为顾客收到的评价。"] = "No reviews as a customer yet.",
 
+  -- The panel beside the profession window
+  ["公开我的服务"] = "List my services", ["查看"] = "View",
+  ["打开代工订单"] = "Open Forever Order System", ["打开代工订单（%d 个可接）"] = "Open orders: %d to take",
+  ["选一个配方，在这里登记报价、查看可接的订单。"] = "Pick a recipe to list your prices and see the orders you can take.",
+  ["已登记："] = "Listed: ", ["|cff808080这个配方还没有登记报价。|r"] = "|cff808080No prices listed for this recipe.|r",
+  ["可接的订单（%d）"] = "Orders to take (%d)",
+
   -- Services window
   ["我的服务（公共工匠登记）"] = "My services (public crafter)",
   ["公开我的服务：其他插件用户能看到我愿意做哪些单、要价多少"] = "List my services: other addon users see what I make and my prices",

@@ -24,6 +24,7 @@ SHOTS = {
     "open-orders": [click("待接订单", "初级治疗药水×5")],
     "crafters": [click("工匠", "莫顿 星火")],
     "services": [click("工匠", "我的服务", "初级治疗药水")],
+    "profession-panel": [click("索娅 风语")],
     "profile": [click("工匠", "莫顿 星火", "查看档案", "速度快，材料一个没少")],
 }
 
@@ -159,7 +160,7 @@ def main():
     locale = sys.argv[1] if len(sys.argv) > 1 else "enUS"
     os.makedirs("art/screenshots", exist_ok=True)
     for name, steps in SHOTS.items():
-        data = Screen(steps, locale).data
+        data = Screen(steps, locale, "professions" if name == "profession-panel" else "").data
         svg = to_svg(data, locale, bounds(data))
         target = "art/screenshots/%s-%s.png" % (locale, name)
         run = subprocess.run(["rsvg-convert", "-o", target], input=svg.encode("utf-8"), capture_output=True)

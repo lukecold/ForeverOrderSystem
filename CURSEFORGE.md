@@ -16,6 +16,8 @@ pick crafters by price or rating, and settle by COD mail or in person.
 
 ## Crafting
 
+- **Right in the profession window**: a panel beside it lists your prices for the selected recipe, lets you
+  change them, and shows the orders you can take for it.
 - **Open orders and taken orders on separate tabs**, with counts.
 - **One click takes an order**: the customer gets a whisper at once, and one more click invites them.
 - **COD mail prepared for you**: recipient and amount filled in; attach the item and send.
@@ -72,6 +74,7 @@ GPL-3.0-or-later. Parts adapted from ForeverCraftOrder by xpdemon (MIT).
 
 ## 接单
 
+- **直接在专业窗口里操作**：旁边的面板可以给选中的配方登记报价，并列出这个配方能接的订单。
 - **待接订单和已接订单分开**，页签上显示数量。
 - **一键接单**：顾客立即收到密语通知；再点一下就能邀请对方组队。
 - **自动准备付费邮件**：收件人和金额已填好，放入成品后点发送。

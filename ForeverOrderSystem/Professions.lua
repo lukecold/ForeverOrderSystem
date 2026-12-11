@@ -1,0 +1,250 @@
+local _, ns = ...
+local L = ns.L
+
+-- A panel beside the game's profession window (ProfessionsFrame, from the load-on-demand
+-- Blizzard_Professions), for the profession the player is looking at: a button to the
+-- addon's window, and for the selected recipe our listed prices and the orders we could
+-- take. It is our own frame anchored to the window's right edge: nothing of the game's
+-- frames is changed. It shows only on the player's own professions, not on another
+-- player's linked one, a guild's, or an NPC's.
+
+local P = {}
+ns.Professions = P
+
+local W, H = 280, 470
+local panel
+
+local function call(fn, ...)
+  if type(fn) ~= "function" then return false end
+  return pcall(fn, ...)
+end
+
+-- The recipe selected in the window, by the form's own record, else by the client.
+local function selectedRecipe()
+  local frame = _G.ProfessionsFrame
+  local form = frame and frame.CraftingPage and frame.CraftingPage.SchematicForm
+  local info = form and form.currentRecipeInfo
+  local rid = type(info) == "table" and tonumber(info.recipeID) or nil
+  if not rid then
+    local ok, id = call(C_TradeSkillUI and C_TradeSkillUI.GetSelectedRecipeID)
+    rid = ok and tonumber(id) or nil
+  end
+  return rid
+end
+
+-- Whether the window shows one of the player's own professions.
+local function ownProfession()
+  local T = C_TradeSkillUI
+  for _, other in ipairs({ T and T.IsTradeSkillLinked, T and T.IsTradeSkillGuild, T and T.IsNPCCrafting }) do
+    local ok, yes = call(other)
+    if ok and yes then return false end
+  end
+  return true
+end
+
+local function wanted()
+  local frame = _G.ProfessionsFrame
+  if not (frame and frame:IsShown()) then return false end
+  local page = frame.CraftingPage
+  if page and not page:IsShown() then return false end
+  return ownProfession()
+end
+
+-- Orders this character could take for `rid`, newest first.
+local function openOrders(rid)
+  local me, list = ns.me(), {}
+  for _, o in pairs(ns.Orders.all()) do
+    if o.rid == rid and o.cust ~= me and o.state == "O" and not o._unverified and not ns.Orders.expired(o)
+      and (o.crafter == me or (o.pub ~= 0 and o.crafter == "")) then
+      list[#list + 1] = o
+    end
+  end
+  table.sort(list, function(a, b)
+    if a.created ~= b.created then return a.created > b.created end
+    return a.id < b.id
+  end)
+  return list
+end
+
+local function countOpen()
+  local me, n = ns.me(), 0
+  for _, o in pairs(ns.Orders.all()) do
+    if o.cust ~= me and o.state == "O" and not o._unverified and not ns.Orders.expired(o)
+      and (o.crafter == me or (o.pub ~= 0 and o.crafter == "")) then
+      n = n + 1
+    end
+  end
+  return n
+end
+
+local function build()
+  local k = ns.UI.kit
+  local f = k.panel(UIParent, W, H)
+  f:SetBackdropColor(0.05, 0.05, 0.07, 0.95)
+  f:EnableMouse(true)
+  _G.ForeverOrderSystemProfessionPanel = f
+  f:Hide()
+
+  local title = k.label(f, L["代工订单"], "GameFontNormal")
+  title:SetPoint("TOPLEFT", 12, -12)
+  f.open = k.button(f, "", W - 24, function() ns.UI.show(ns.UI.TAB_PENDING) end)
+  f.open:SetPoint("TOPLEFT", 12, -34)
+
+  f.recipe = k.label(f, "", "GameFontNormal")
+  f.recipe:SetPoint("TOPLEFT", 12, -68)
+  f.recipe:SetWidth(W - 24)
+  f.recipe:SetWordWrap(false)
+
+  -- our prices for the selected recipe
+  f.on = k.check(f, L["公开我的服务"])
+  f.on:SetPoint("TOPLEFT", 8, -88)
+  f.on:SetScript("OnClick", function(self)
+    ns.Listings.setOn(self:GetChecked())
+    ns.Comm.announce()
+    ns.refresh()
+  end)
+  -- one price a row: the captions are long in some languages
+  local ownLabel = k.label(f, L["自带材料价（金）"])
+  ownLabel:SetPoint("TOPLEFT", 12, -118)
+  f.own = k.editBox(f, 90)
+  f.own:SetPoint("TOPLEFT", 16, -134)
+  local fullLabel = k.label(f, L["包料价（金）"])
+  fullLabel:SetPoint("TOPLEFT", 12, -160)
+  f.full = k.editBox(f, 90)
+  f.full:SetPoint("TOPLEFT", 16, -176)
+  f.save = k.button(f, L["保存报价"], 120, function()
+    local rid = f.rid
+    if not rid then return end
+    local own, full = k.readGold(f.own), k.readGold(f.full)
+    if (strtrim(f.own:GetText() or "") ~= "" and not own) or (strtrim(f.full:GetText() or "") ~= "" and not full) then
+      ns.print(L["价格应为不小于 0 的数字（单位：金）。"])
+      return
+    end
+    local ok, why = ns.Listings.set(rid, own, full)
+    if not ok then
+      ns.print(why == "unknown" and L["你不会这个配方，不能登记。"]
+        or string.format(L["最多登记 %d 个配方。"], ns.Listings.MAX_ITEMS))
+      return
+    end
+    ns.Comm.announce()
+    ns.refresh()
+  end)
+  f.save:SetPoint("TOPLEFT", 12, -204)
+  f.drop = k.button(f, L["不接这个"], 110, function()
+    if f.rid and ns.Listings.set(f.rid, nil, nil) then
+      f.own:SetText("")
+      f.full:SetText("")
+      ns.Comm.announce()
+      ns.refresh()
+    end
+  end)
+  f.drop:SetPoint("LEFT", f.save, "RIGHT", 8, 0)
+  f.listed = k.label(f, "", "GameFontHighlightSmall")
+  f.listed:SetPoint("TOPLEFT", 12, -232)
+  f.listed:SetWidth(W - 24)
+
+  -- the orders we could take for it
+  f.ordersTitle = k.label(f, "", "GameFontNormal")
+  f.ordersTitle:SetPoint("TOPLEFT", 12, -264)
+  f.orders = k.makeList(f, W - 24, 150)
+  f.orders:SetPoint("TOPLEFT", 12, -284)
+  f.orders.onSelect = function(item) f.picked = item.key end
+  f.take = k.button(f, L["接单"], 100, function()
+    local o = f.picked and ns.Orders.get(f.picked)
+    if o then ns.UI.accept(o) end
+  end)
+  f.take:SetPoint("BOTTOMLEFT", 12, 12)
+  f.view = k.button(f, L["查看"], 100, function()
+    if f.picked then ns.UI.show(ns.UI.TAB_PENDING, f.picked) end
+  end)
+  f.view:SetPoint("LEFT", f.take, "RIGHT", 8, 0)
+  f.editors = { ownLabel, f.own, fullLabel, f.full, f.save, f.on, f.listed }
+  return f
+end
+
+function P.render()
+  -- another addon may load the profession window before our saved data is read
+  if not panel or not ns.db then return end
+  if not wanted() then
+    panel:Hide()
+    return
+  end
+  panel:Show()
+  local f = panel
+  local n = countOpen()
+  f.open:SetText(n > 0 and string.format(L["打开代工订单（%d 个可接）"], n) or L["打开代工订单"])
+
+  local rid = selectedRecipe()
+  local known = rid and ns.Recipes.known(rid)
+  for _, w in ipairs(f.editors) do w:SetShown(known) end
+  f.drop:SetShown(false)
+  if not rid then
+    f.recipe:SetText(L["选一个配方，在这里登记报价、查看可接的订单。"])
+  else
+    f.recipe:SetText(ns.Recipes.name(rid))
+  end
+
+  local mine = ns.Listings.mine()
+  if known then
+    local p = mine.items[rid]
+    if f.rid ~= rid then
+      f.own:SetText(p and p.own and ns.UI.kit.goldText(p.own) or "")
+      f.full:SetText(p and p.full and ns.UI.kit.goldText(p.full) or "")
+      f.picked = nil
+    end
+    f.on:SetChecked(mine.on)
+    f.drop:SetShown(p ~= nil)
+    f.listed:SetText(p and (L["已登记："] .. ns.UI.kit.priceText(p)) or L["|cff808080这个配方还没有登记报价。|r"])
+  end
+  f.rid = rid
+
+  local rows = {}
+  for _, o in ipairs(rid and openOrders(rid) or {}) do
+    rows[#rows + 1] = {
+      key = o.id,
+      left = o.cust,
+      right = ns.qty("", o.qty):gsub("^%s+", "") .. "  " .. ns.money(o.tip),
+    }
+  end
+  f.ordersTitle:SetText(string.format(L["可接的订单（%d）"], #rows))
+  f.orders.selected = f.picked
+  f.orders:SetItems(rows)
+  f.take:SetShown(#rows > 0)
+  f.view:SetShown(#rows > 0)
+end
+
+local function place()
+  local frame = _G.ProfessionsFrame
+  if not frame or not panel then return end
+  panel:ClearAllPoints()
+  -- past the profession tabs that hang off the window's right edge
+  panel:SetPoint("TOPLEFT", frame, "TOPRIGHT", 44, 0)
+end
+
+local function attach()
+  if panel or not _G.ProfessionsFrame then return end
+  panel = build()
+  place()
+  local refresh = function() P.render() end
+  if EventRegistry and EventRegistry.RegisterCallback then
+    for _, event in ipairs({ "ProfessionsFrame.Show", "ProfessionsFrame.Hide", "Professions.ProfessionSelected",
+      "Professions.ShowSelectedCraftingPage", "ProfessionsRecipeListMixin.Event.OnRecipeSelected" }) do
+      pcall(EventRegistry.RegisterCallback, EventRegistry, event, refresh, P)
+    end
+  end
+  local form = ProfessionsFrame.CraftingPage and ProfessionsFrame.CraftingPage.SchematicForm
+  if form and type(form.Init) == "function" then hooksecurefunc(form, "Init", refresh) end
+  ProfessionsFrame:HookScript("OnHide", function() panel:Hide() end)
+  P.render()
+end
+
+ns.on("TRADE_SKILL_LIST_UPDATE", function() P.render() end)
+ns.on("TRADE_SKILL_DATA_SOURCE_CHANGED", function() P.render() end)
+
+if EventUtil and EventUtil.ContinueOnAddOnLoaded then
+  EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions", attach)
+else
+  ns.on("ADDON_LOADED", function(name)
+    if name == "Blizzard_Professions" then attach() end
+  end)
+end

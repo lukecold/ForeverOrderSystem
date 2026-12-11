@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- A panel beside the game's profession window, on your own professions: open the addon from it (it shows
+  how many orders you can take), list or change your prices for the selected recipe, and take the orders
+  open for that recipe.
+
 ## 1.0.0
 
 - Crafting orders between players: to everyone, to your guild, or to one crafter; delivery by COD mail or

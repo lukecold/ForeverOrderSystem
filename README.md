@@ -25,12 +25,16 @@ items; in game the windows wear the game's art.*
 
 ## Crafting
 
+- **Right in the profession window**: a panel beside it opens the addon, lists your prices for the selected
+  recipe and lets you change them, and shows the orders you can take for that recipe.
 - **Open orders and taken orders on separate tabs**, with counts on the tabs.
 - **One click takes an order**: the customer gets a whisper at once, and one more click invites them to a
   group.
 - **COD mail prepared for you**: recipient and amount filled in; you attach the item and press Send.
 - **Public crafters**: list the recipes you offer, each with a price for the customer's reagents and one
   for yours. Only recipes you know can be listed.
+
+![Beside the profession window](art/screenshots/enUS-profession-panel.png)
 
 ![Services](art/screenshots/enUS-services.png)
 

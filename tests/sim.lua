@@ -888,6 +888,53 @@ bo.click("公开我的服务：其他插件用户能看到我愿意做哪些单�
 advance(10)
 check(ann.db.rulesets.PvE.listings["Bo Chen"] == nil, "a withdrawn listing disappears")
 
+-- The panel beside the game's profession window: Bo lists prices and takes orders there
+local pf = bo.env.CreateFrame("Frame")
+pf.CraftingPage = bo.env.CreateFrame("Frame", nil, pf)
+pf.CraftingPage.SchematicForm = { currentRecipeInfo = { recipeID = 101 } }
+bo.env.ProfessionsFrame = pf
+bo.fire("ADDON_LOADED", "Blizzard_Professions")
+advance(1)
+local side = bo.env.ForeverOrderSystemProfessionPanel
+check(side and side.shown and rawget(side, "recipe").text == "Recipe101", "the panel shows beside Bo's profession window, on the selected recipe")
+bo.typeAt(1, "2", side)
+bo.typeAt(2, "4", side)
+bo.click("保存报价", side)
+if not bo.db.chars["Bo Chen"].listing.on then bo.click("公开我的服务", side) end
+advance(10)
+local listed = bo.db.chars["Bo Chen"].listing.items[101]
+check(listed.own == 20000 and listed.full == 40000, "prices saved from the panel go into Bo's listing")
+ann.slash("hello")
+advance(10)
+local annSees = ann.db.rulesets.PvE.listings["Bo Chen"]
+check(annSees and annSees.items[101] and annSees.items[101].full == 40000, "and reach Ann")
+local takenBefore = 0
+for _, o in pairs(book(bo)) do
+  if o.rid == 101 and o.state == "A" then takenBefore = takenBefore + 1 end
+end
+ann.click("下单")
+ann.click("Tailoring")
+ann.click("Recipe101")
+ann.click("指定工匠")
+ann.typeAt(-1, "Bo Chen")
+ann.click("付费邮件（工匠做好后到付寄给你）")
+ann.click("发布订单")
+advance(5)
+check(side.shown and bo.find("Ann Lee", side) ~= nil, "Ann's order for the recipe is listed in the panel")
+bo.click("Ann Lee", side)
+bo.click("接单", side)
+advance(3)
+local takenAfter = 0
+for _, o in pairs(book(bo)) do
+  if o.rid == 101 and o.state == "A" then takenAfter = takenAfter + 1 end
+end
+check(takenAfter == takenBefore + 1, "and taken from it")
+bo.env.C_TradeSkillUI.IsTradeSkillLinked = function() return true end
+bo.fire("TRADE_SKILL_LIST_UPDATE")
+advance(1)
+check(not side.shown, "the panel hides on another player's linked profession")
+bo.env.C_TradeSkillUI.IsTradeSkillLinked = nil
+
 -- A Chinese client syncs with an English one: each shows its own language only
 local zh = newClient("Zhu Li", { guild = { "Eve Ray" }, recipes = MATS, profession = "裁缝",
   skillNames = { [197] = "裁缝" }, categories = { [1] = { name = "背包", uiOrder = 2 }, [2] = { name = "衬衣", uiOrder = 1 } } })

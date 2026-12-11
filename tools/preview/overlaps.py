@@ -20,13 +20,13 @@ SOLID = {"text", "button", "check", "edit", "close"}
 MIN_OVERLAP = 2.0
 
 
-def render(actions, locale="zhCN"):
+def render(actions, locale="zhCN", screen=""):
     with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8") as fh:
         fh.write("\n".join(actions) + "\n")
         path = fh.name
     try:
         run = subprocess.run(["luajit", "tools/preview/preview.lua", path], capture_output=True, text=True,
-                             env=dict(os.environ, FOS_LOCALE=locale))
+                             env=dict(os.environ, FOS_LOCALE=locale, FOS_SCREEN=screen))
     finally:
         os.unlink(path)
     if run.returncode != 0:
@@ -80,10 +80,10 @@ def translate(text, locale):
 
 
 class Screen:
-    def __init__(self, steps=(), locale="zhCN"):
-        self.locale = locale
+    def __init__(self, steps=(), locale="zhCN", screen=""):
+        self.locale, self.screen = locale, screen
         self.actions = []
-        self.data = render(self.actions, locale)
+        self.data = render(self.actions, locale, screen)
         for step in steps:
             step(self)
 
@@ -110,7 +110,7 @@ class Screen:
 
     def click(self, text, kind=None):
         self.actions.append("click %d" % self.find(translate(text, self.locale), kind)["id"])
-        self.data = render(self.actions, self.locale)
+        self.data = render(self.actions, self.locale, self.screen)
         return self
 
 
@@ -119,7 +119,7 @@ def type_last(value):
     def step(screen):
         boxes = [it for it in screen.data["items"] if it["kind"] == "edit"]
         screen.actions.append("text %d %s" % (boxes[-1]["id"], translate(value, screen.locale)))
-        screen.data = render(screen.actions, screen.locale)
+        screen.data = render(screen.actions, screen.locale, screen.screen)
     return step
 
 
@@ -192,6 +192,8 @@ def overlaps(data):
 
 
 SCREENS = {
+    "专业窗口 旁边的面板": [],
+    "专业窗口 选中订单": [click("索娅 风语")],
     "下单 起始": [],
     "下单 启示 所有人": [click("附魔", "附魔武器 - 启示")],
     "下单 启示 指定工匠": [click("附魔", "附魔武器 - 启示", "指定工匠")],
@@ -235,8 +237,9 @@ def report(name, data, locale):
 def main():
     total = 0
     for name, steps in SCREENS.items():
+        screen = "professions" if name.startswith("专业窗口") else ""
         for locale in ("zhCN", "enUS"):
-            total += report(name, Screen(steps, locale).data, locale)
+            total += report(name, Screen(steps, locale, screen).data, locale)
     sys.exit(1 if total else 0)
 
 
