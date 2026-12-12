@@ -6,7 +6,7 @@
 ## Notes-zhCN: 玩家之间的代工订单：对方离线也能下单，按报价或评分挑选工匠，用付费邮件或见面交付。
 ## Notes-zhTW: 玩家之間的代工訂單：對方離線也能下單，按報價或評分挑選工匠，用付費郵件或見面交付。
 ## Author: kelu
-## Version: 1.1.0
+## Version: 1.2.0
 ## X-License: GPL-3.0-or-later
 ## X-Curse-Project-ID: 1865392
 ## IconTexture: Interface\AddOns\ForeverOrderSystem\Media\icon.png

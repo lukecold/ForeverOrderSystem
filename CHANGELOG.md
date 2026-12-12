@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+- Prices and the commission are entered in gold, silver and copper boxes, like the auction house.
+- The panel beside the profession window stays closed once you close it, until you open the profession
+  window again; with Daylight UI only its own profession window carries the panel.
+- Recipes of professions you don't have are grouped by the profession window's categories too: from the
+  client, or from a player who has the profession, also when they first reached you without categories.
+- New screenshots, drawn with the game's interface art.
+
 ## 1.1.0
 
 - A panel beside the game's profession window, on your own professions: open the addon from it (it shows
