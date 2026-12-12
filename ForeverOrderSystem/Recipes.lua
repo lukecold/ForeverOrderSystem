@@ -250,6 +250,15 @@ function Recipes.categoryName(key)
   return ns.L["其他"]
 end
 
+-- A profession that came by name: its key, when we know a key by that name.
+local function keyOf(prof)
+  if prof:match("^s%d+$") then return prof end
+  for key, name in pairs(ns.db.profNames) do
+    if name == prof and key:match("^s%d+$") then return key end
+  end
+  return prof
+end
+
 -- Adds recipes to the catalog; `from` names the player who sent them (nil: our own
 -- window). `meta` and `cats` give their categories: ours replace what we had, a
 -- player's fill in only what we lack. A sent recipe is kept only if this client knows it as a recipe: once the
@@ -257,9 +266,11 @@ end
 -- Returns how many were new.
 function Recipes.catalogAdd(prof, ids, from, meta, cats)
   if type(prof) ~= "string" or prof == "" then return 0 end
-  local name = not from and ns.db.profNames[prof]
+  prof = keyOf(prof)
+  local name = prof:match("^s%d+$") and ns.db.profNames[prof]
   if name and name ~= prof then
-    -- recipes kept under this profession's name before it had a key
+    -- recipes kept under this profession's name (from before professions had keys, or
+    -- relayed so by an older client) go under its key, where its categories can reach them
     for rid, p in pairs(ns.db.catalog) do
       if p == name then ns.db.catalog[rid] = prof end
     end

@@ -1037,6 +1037,25 @@ local all = table.concat(shown, " ")
 check(all:find("Shirts", 1, true) and all:find("Bags", 1, true), "its categories have English names")
 check(not all:find("[\228-\233][\128-\191][\128-\191]"), "and no Chinese shows anywhere: " .. all:sub(1, 120))
 
+-- Recipes an older client relayed under a profession's name, without categories, take
+-- their key and categories from a player who sends that profession's window
+local gil = newClient("Gil Wen", { skillNames = { [197] = "裁缝" }, db = { catalog = { [101] = "裁缝", [102] = "裁缝" } } })
+gil.fire("ADDON_LOADED", "ForeverOrderSystem")
+gil.fire("PLAYER_LOGIN")
+local function toGil(msg) gil.fire("CHAT_MSG_ADDON", "FOS1PvE", msg, "WHISPER", "Zhu Li") end
+toGil("C;裁缝=103")
+check(gil.db.catalog[103] == "裁缝", "a profession known only by name stays under its name")
+toGil("C;s197~裁缝=101:1:2,102:1:3")
+toGil("CK;1;2;背包")
+check(gil.db.catalog[101] == "s197" and gil.db.catalog[103] == "s197", "recipes under the old name move to the key")
+check(gil.db.recipeMeta[101] and gil.db.recipeMeta[101].c == "1", "and take the categories that came with it")
+toGil("C;裁缝=104")
+check(gil.db.catalog[104] == nil or gil.db.catalog[104] == "s197", "a recipe sent by name later is filed under the key")
+gil.slash("")
+gil.click("下单")
+gil.click("裁缝")
+check(gil.find("- 背包") ~= nil, "and the order list groups them under the category")
+
 -- With Daylight UI: its profession window carries the pane, and the game's window, parked
 -- out of sight but still open, gets no panel of its own
 local dee = newClient("Dee Sun", { recipes = MATS })
