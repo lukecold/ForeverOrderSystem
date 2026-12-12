@@ -1056,6 +1056,22 @@ gil.click("下单")
 gil.click("裁缝")
 check(gil.find("- 背包") ~= nil, "and the order list groups them under the category")
 
+-- A recipe no profession window listed takes its category from the client, when the
+-- client tells it; that guess stays local and is not passed on
+local hu = newClient("Hu Yan", { recipes = MATS, db = { catalog = { [101] = "s197", [102] = "s197", [103] = "s197" } } })
+hu.fire("ADDON_LOADED", "ForeverOrderSystem")
+hu.fire("PLAYER_LOGIN")
+hu.slash("")
+hu.click("下单")
+hu.click("Tailoring")
+local huRows = {}
+for _, t in ipairs(plainRows(hu)) do
+  if t:find("Recipe10", 1, true) or t:find("Shirts", 1, true) or t:find("Bags", 1, true) then huRows[#huRows + 1] = t end
+end
+check(table.concat(huRows, ",") == "- Shirts,Recipe103,- Bags,Recipe101,Recipe102",
+  "the client's categories group the list: " .. table.concat(huRows, ","))
+check(hu.db.recipeMeta[101] == nil, "and are not kept as if a profession window had said so")
+
 -- With Daylight UI: its profession window carries the pane, and the game's window, parked
 -- out of sight but still open, gets no panel of its own
 local dee = newClient("Dee Sun", { recipes = MATS })

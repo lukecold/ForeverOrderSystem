@@ -228,7 +228,32 @@ function Recipes.headerCategory(cats, name, order)
 end
 
 -- Where a recipe sits in its profession's window: { c = category key, o = position }.
-function Recipes.meta(rid) return ns.db.recipeMeta[rid] end
+-- `stored`: only what a profession window gave (ours, or a player's), the one we pass on.
+-- Otherwise a recipe no window listed takes its category from the client, when the client
+-- tells it, placed after those a window ordered.
+local fromClient = {}
+function Recipes.meta(rid, stored)
+  local m = ns.db.recipeMeta[rid]
+  if m or stored then return m end
+  if fromClient[rid] == nil then
+    fromClient[rid] = false
+    local T = C_TradeSkillUI
+    local ok, info = call(T and T.GetRecipeInfo, rid)
+    local catID = ok and type(info) == "table" and type(info.categoryID) == "number" and info.categoryID
+    if catID then
+      local key = tostring(catID)
+      if not ns.db.categories[key] then
+        local okCat, c = call(T.GetCategoryInfo, catID)
+        local name = okCat and type(c) == "table" and ns.str(c.name)
+        if name and name ~= "" then
+          ns.db.categories[key] = { n = name, o = type(c.uiOrder) == "number" and c.uiOrder or 100000 }
+        end
+      end
+      if ns.db.categories[key] then fromClient[rid] = { c = key, o = 100000 } end
+    end
+  end
+  return fromClient[rid] or nil
+end
 
 function Recipes.category(key) return key and ns.db.categories[key] end
 

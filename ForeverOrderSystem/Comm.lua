@@ -463,7 +463,7 @@ local function sendCatalog(target)
   for _, prof in ipairs(profs) do
     local head, cur = profField(prof) .. "=", ""
     for _, rid in ipairs(by[prof]) do
-      local m = ns.Recipes.meta(rid)
+      local m = ns.Recipes.meta(rid, true)
       local entry = m and (rid .. ":" .. m.c .. ":" .. m.o) or tostring(rid)
       if m then used[m.c] = true end
       local piece = (cur == "" and "" or ",") .. entry
