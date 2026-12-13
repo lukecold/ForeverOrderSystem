@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+
+- The order page explains where recipes come from when it has none yet, or not the profession you want:
+  they are read from the profession windows of players who have the profession and passed along by
+  online addon users.
+
 ## 1.2.0
 
 - Prices and the commission are entered in gold, silver and copper boxes, like the auction house.
