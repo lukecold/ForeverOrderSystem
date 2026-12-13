@@ -22,6 +22,7 @@ Orders.lua
 Reviews.lua
 Listings.lua
 Recipes.lua
+Prices.lua
 Comm.lua
 Mail.lua
 UI.lua

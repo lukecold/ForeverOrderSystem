@@ -8,6 +8,8 @@ pick crafters by price or rating, and settle by COD mail or in person.
 - **Every recipe, grouped like the profession window**: the window's own categories, in its order, folding
   the same way. Recipes nobody you know can make are listed too.
 - **Reagents read live from the client**: tick the ones you will bring.
+- **Reference prices** for the reagents and the item: what you saw at the Auction House, or what Daylight UI
+  or Auctionator remembers, with the age of any price older than an hour. Never sent to anyone.
 - **Send to everyone, to your guild, or to one crafter.** The crafter list shows each crafter's price for
   the reagents you bring, their rating and whether they are online, sorted by lowest price or best rating.
   Their listed price fills in the commission.
@@ -68,6 +70,7 @@ GPL-3.0-or-later. Parts adapted from ForeverCraftOrder by xpdemon (MIT).
 
 - **全部配方，和专业窗口一样分类**：按专业窗口自己的分类和顺序排列，分类同样可以折叠。还不知道谁会做的配方也会列出。
 - **材料从客户端现读**：勾上你打算自备的。
+- **参考价格**：材料和成品的拍卖行价格，来自你自己在拍卖行看到的，或 Daylight UI、拍卖行插件记下的；超过一小时的价格标明是多久以前的。只给你自己看，不会发给别人。
 - **发给所有人、同公会，或指定一位工匠。** 工匠列表显示每人按你所带材料的报价、评分和是否在线，可按最低价格或最高评分排序；选中后佣金按他的报价自动填好。
 - **根据工匠同步的配方表确定他不会的配方**，不能指定他做。
 - **交付方式**：付费邮件，或约你方便的时间见面。

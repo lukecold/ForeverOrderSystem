@@ -86,6 +86,12 @@ local function db(now)
     },
     rulesets = {
       RP = {
+        -- Auction House prices the player saw: just now, hours ago, days ago
+        prices = {
+          [11083] = { p = 1250, t = now - 600 }, [11084] = { p = 9800, t = now - 3 * 3600 },
+          [11082] = { p = 3500, t = now - 2 * 86400 }, [249409] = { p = 120, t = now - 900 },
+          [2589] = { p = 35, t = now - 300 }, [2320] = { p = 50, t = now - 300 },
+        },
         crafters = {
           [ERIN] = crafter({ [3755] = TAIL, [3757] = TAIL }, "c1"),
           [MORTON] = crafter({ [1248805] = ENCH, [13644] = ENCH, [7418] = ENCH }, "c2"),

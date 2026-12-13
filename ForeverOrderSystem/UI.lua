@@ -246,6 +246,34 @@ local function listingRefused(why)
   return string.format(L["最多登记 %d 个配方。"], ns.Listings.MAX_ITEMS)
 end
 
+-- What a recipe's reagents and its item go for at the Auction House, as far as known;
+-- `own`: the reagents the customer brings.
+local function costText(rid, mats, own)
+  local all, crafter, missing = 0, 0, 0
+  for _, m in ipairs(mats) do
+    local rec = ns.Prices.get(m.id)
+    if rec then
+      all = all + rec.p * m.n
+      if not own[m.id] then crafter = crafter + rec.p * m.n end
+    else
+      missing = missing + 1
+    end
+  end
+  local made = ns.Recipes.output(rid)
+  local madePrice = made and ns.Prices.get(made)
+  if missing == #mats and not madePrice then
+    return L["|cff808080还没有参考价：在拍卖行搜一下这些材料，或用拍卖行插件扫描一次。|r"]
+  end
+  local parts = {}
+  if missing < #mats then
+    parts[#parts + 1] = string.format(L["材料每件约 %s"], ns.money(all))
+    if crafter ~= all then parts[#parts + 1] = string.format(L["工匠出的约 %s"], ns.money(crafter)) end
+    if missing > 0 then parts[#parts + 1] = string.format(L["%d 种没有价格"], missing) end
+  end
+  if madePrice then parts[#parts + 1] = L["成品 "] .. ns.Prices.text(madePrice) end
+  return L["参考价："] .. table.concat(parts, L["，"])
+end
+
 -- "自带 1金 · 包料 3金", a listed recipe's two prices.
 local function priceText(p)
   local parts = {}
@@ -546,8 +574,12 @@ local function newOrderPage(parent)
   page.mats = {}
   for i = 1, MAX_MATS do
     local c = check(page, "")
-    -- a long reagent name is cut short rather than running into the next column
-    c.label:SetWidth(186)
+    -- the reference price at the column's end; a long reagent name is cut short before it
+    c.price = label(c, "", "GameFontHighlightSmall")
+    c.price:SetPoint("RIGHT", c, "LEFT", 210, 0)
+    c.price:SetJustifyH("RIGHT")
+    c.price:SetWordWrap(false)
+    c.label:SetPoint("RIGHT", c.price, "LEFT", -4, 0)
     c.label:SetWordWrap(false)
     c:SetPoint("TOPLEFT", x + ((i - 1) % 2) * 215, -100 - math.floor((i - 1) / 2) * 22)
     c:SetScript("OnClick", function(self)
@@ -556,6 +588,11 @@ local function newOrderPage(parent)
     end)
     page.mats[i] = c
   end
+  -- the reagents' reference cost, on the row after the last reagent
+  page.matsCost = label(page, "", "GameFontHighlightSmall")
+  page.matsCost:SetWidth(WIDTH - x - 20)
+  page.matsCost:SetHeight(30)   -- two lines in a longer language
+  page.matsCost:SetJustifyV("TOP")
   page.ask = button(page, L["向工匠询问材料"], 130, function()
     for _, name in ipairs(page.crafters or {}) do
       if ns.Comm.isOnline(name) then
@@ -886,6 +923,7 @@ local function newOrderPage(parent)
     for _, w in ipairs({ self.crafterProfile, self.crafterLabel, self.crafterName, self.crafterPick, self.crafterInfo, self.picker }) do w:Hide() end
     for _, c in pairs(self.scopes) do c:Hide() end
     for _, c in ipairs(self.mats) do c:Hide() end
+    self.matsCost:Hide()
     for _, c in ipairs(captions) do c[1]:SetShown(showForm) end
     if not showForm then
       self.title:SetText("")
@@ -904,10 +942,17 @@ local function newOrderPage(parent)
         local m = mats[i]
         if m then
           c.itemID = m.id
-          c.label:SetText(ns.qty(ns.itemName(m.id), m.n))
+          c.label:SetText(ns.reagent(ns.itemName(m.id), m.n))
+          c.price:SetText(ns.Prices.text(ns.Prices.get(m.id)))
           c:SetChecked(form.own[m.id] == true)
           c:Show()
         end
+      end
+      -- below the reagents when a row is free under them
+      if #mats <= MAX_MATS - 2 then
+        self.matsCost:SetText(costText(rid, mats, form.own))
+        self.matsCost:SetPoint("TOPLEFT", x + 4, -104 - math.ceil(#mats / 2) * 22)
+        self.matsCost:Show()
       end
     else
       self.matsHint:SetText(L["客户端没有返回这个配方的材料。"])

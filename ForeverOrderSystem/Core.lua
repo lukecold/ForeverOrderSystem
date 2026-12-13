@@ -53,6 +53,7 @@ local function bind()
   ns.PREFIX = ns.PREFIX_BASE .. key
   ns.char().ruleset = key
   ns.Comm.init()
+  ns.Prices.prune()
   ns.refresh()
 end
 

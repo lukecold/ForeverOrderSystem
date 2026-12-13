@@ -109,7 +109,15 @@ class Screen:
         raise SystemExit("no clickable '%s'" % text)
 
     def click(self, text, kind=None):
-        self.actions.append("click %d" % self.find(translate(text, self.locale), kind)["id"])
+        try:
+            target = self.find(translate(text, self.locale), kind)
+        except SystemExit:
+            # a reagent row: English puts the count first (ns.reagent)
+            name, mark, n = text.rpartition("×")
+            if not (self.locale == "enUS" and mark and n.isdigit()):
+                raise
+            target = self.find("%sx %s" % (n, ENGLISH.get(name, name)), kind)
+        self.actions.append("click %d" % target["id"])
         self.data = render(self.actions, self.locale, self.screen)
         return self
 

@@ -143,6 +143,12 @@ local enUS = {
   ["还没有配方。配方不是插件自带的：装了插件的玩家打开某个专业的窗口时，插件读到这个专业的全部配方，再经由在线的插件用户一个传一个地同步过来。\n\n打开一次你自己的专业窗口，或者等有对应专业的插件用户上线后，配方就会出现。"] =
     "No recipes yet. They don't come with the addon: when an addon user opens a profession window, the addon reads all of that profession's recipes, and they pass from one online addon user to the next until they reach you.\n\nOpen one of your own profession windows, or wait for addon users who have the profession to come online.",
   ["材料（每件）。勾选你打算自备的，仅供工匠参考："] = "Reagents per item; tick the ones you bring:",
+  -- Reference prices
+  ["今天"] = "today", ["%d 天前"] = "%d d ago", ["%d 小时前"] = "%d h ago",
+  ["|cff808080还没有参考价：在拍卖行搜一下这些材料，或用拍卖行插件扫描一次。|r"] =
+    "|cff808080No reference prices yet: search the Auction House for these reagents, or scan with an auction addon.|r",
+  ["材料每件约 %s"] = "reagents about %s per item", ["工匠出的约 %s"] = "the crafter's share about %s",
+  ["%d 种没有价格"] = "%d without a price", ["成品 "] = "the item ", ["参考价："] = "Reference: ",
   [" |cffaaaaaa（来自工匠的专业窗口）|r"] = " |cffaaaaaa(from a crafter's profession window)|r",
   ["客户端没有返回这个配方的材料。"] = "The client gave no reagents for this recipe.",
   ["|cff40c040在线|r"] = "|cff40c040online|r", ["|cff808080离线|r"] = "|cff808080offline|r", ["离线"] = "offline",

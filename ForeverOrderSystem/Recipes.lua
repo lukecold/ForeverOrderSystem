@@ -75,6 +75,14 @@ function Recipes.liveMats(rid)
   return mats
 end
 
+-- The item a recipe makes, when it makes one (an enchant makes none).
+function Recipes.output(rid)
+  local T = C_TradeSkillUI
+  local ok, schematic = call(T and T.GetRecipeSchematic, rid, false)
+  local id = ok and type(schematic) == "table" and schematic.outputItemID
+  return type(id) == "number" and id > 0 and id or nil
+end
+
 -- Reagents of a recipe and where they came from: "live" (the client, now) or "cache"
 -- (read earlier from a profession window, ours or a crafter's).
 function Recipes.mats(rid)

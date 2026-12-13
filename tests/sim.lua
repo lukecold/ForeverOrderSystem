@@ -1045,6 +1045,40 @@ ivy.slash("")
 ivy.click("下单")
 check(ivy.sees("配方不是插件自带的") and ivy.sees("经由在线的插件用户"), "an empty order list explains how recipes arrive")
 
+-- Reference prices on the order form: what the player saw at the Auction House, Daylight
+-- UI's remembered prices and Auctionator's scan, the freshest of them, aged after an hour
+local kai = newClient("Kai Fu", { recipes = MATS })
+kai.env.C_AuctionHouse = {
+  GetNumCommoditySearchResults = function() return 2 end,
+  GetCommoditySearchResultInfo = function(itemID, i) return { itemID = itemID, unitPrice = i == 1 and 50 or 35 } end,
+}
+kai.env.DaylightUI = { AuctionPrices = { Item = function(itemID)
+  if itemID == 2320 then return 120, kai.env.time() - 7200 end
+end } }
+kai.env.Auctionator = { API = { v1 = {
+  GetAuctionPriceByItemID = function(_, itemID) if itemID == 2592 or itemID == 2320 then return 900 end end,
+  GetAuctionAgeByItemID = function(_, itemID) if itemID == 2592 or itemID == 2320 then return 3 end end,
+} } }
+kai.fire("ADDON_LOADED", "ForeverOrderSystem")
+kai.fire("PLAYER_LOGIN")
+kai.fire("TRADE_SKILL_SHOW")
+advance(30)
+kai.fire("COMMODITY_SEARCH_RESULTS_UPDATED", 2589)
+check(kai.db.rulesets.PvE.prices[2589].p == 35, "a search at the Auction House keeps its lowest unit price")
+kai.slash("")
+kai.click("下单")
+kai.click("Tailoring")
+kai.click("Recipe101")
+check(kai.sees("35铜") and not kai.sees("35铜|r |cff808080"), "a price seen just now shows without an age")
+check(kai.sees("1银 20铜|r |cff8080802 小时前"), "Daylight UI's newer price beats Auctionator's older one, with its age")
+check(kai.sees("材料每件约 2银 60铜"), "the reagents' cost adds up per item")
+advance(2 * 3600)
+kai.click("Recipe102")
+kai.click("Recipe101")
+check(kai.sees("35铜|r |cff8080802 小时前"), "after an hour, the player's own sighting shows its age too")
+kai.click("Recipe102")
+check(kai.sees("9银|r |cff8080803 天前"), "Auctionator's price shows the days since its scan")
+
 -- Recipes an older client relayed under a profession's name, without categories, take
 -- their key and categories from a player who sends that profession's window
 local gil = newClient("Gil Wen", { skillNames = { [197] = "裁缝" }, db = { catalog = { [101] = "裁缝", [102] = "裁缝" } } })

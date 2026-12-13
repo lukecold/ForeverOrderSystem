@@ -18,6 +18,8 @@ items; in game the windows wear the game's art.*
 - **Every recipe, grouped like the profession window**: professions, then the window's own categories in
   the window's order. Categories fold the same way. Recipes nobody you know can make are listed too.
 - **Reagents read live from the client**: tick the ones you will bring. The crafter sees your choice.
+- **Reference prices** for the reagents and the item: what you saw at the Auction House, or what Daylight UI
+  or Auctionator remembers, with the age of any price older than an hour. Never sent to anyone.
 - **Send it to everyone, to your guild, or to one crafter.** The crafter list shows each crafter's price
   for the reagents you bring, their rating and whether they are online, sorted by lowest price or best
   rating. Their listed price fills in the commission.

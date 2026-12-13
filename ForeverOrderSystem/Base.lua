@@ -114,6 +114,13 @@ end
 -- "毛料背包×2" or "Woolen Bag x2", as the client's language writes a quantity.
 function ns.qty(name, n) return string.format(ns.L["%s×%d"], name, n) end
 
+-- A reagent and its count where a row may cut the name short: English puts the count first
+-- ("6x Large Glimmering Shard"), so a cut keeps it.
+function ns.reagent(name, n)
+  if ns.CHINESE then return ns.qty(name, n) end
+  return n .. "x " .. name
+end
+
 -- A score out of 5 and how many orders it covers.
 function ns.rating(avg, n) return string.format(ns.L["★%.1f(%d)"], avg, n) end
 
