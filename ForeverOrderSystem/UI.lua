@@ -889,8 +889,10 @@ local function newOrderPage(parent)
     for _, c in ipairs(captions) do c[1]:SetShown(showForm) end
     if not showForm then
       self.title:SetText("")
-      self.matsHint:SetText(next(all) and L["先选专业，再选配方。“无人”表示还不知道谁会做，可以发给所有人或公会。"]
-        or L["还没有配方数据：打开一次你的专业窗口，或等其他插件用户上线同步。"])
+      self.matsHint:SetText(next(all)
+        and (L["先选专业，再选配方。“无人”表示还不知道谁会做，可以发给所有人或公会。"] .. "\n\n"
+          .. L["|cff808080没看到想要的专业或配方：要等有这个专业的角色打开过专业窗口，再经由在线的插件用户传过来。|r"])
+        or L["还没有配方。配方不是插件自带的：装了插件的玩家打开某个专业的窗口时，插件读到这个专业的全部配方，再经由在线的插件用户一个传一个地同步过来。\n\n打开一次你自己的专业窗口，或者等有对应专业的插件用户上线后，配方就会出现。"])
       return
     end
     self.title:SetText(ns.Recipes.name(rid))

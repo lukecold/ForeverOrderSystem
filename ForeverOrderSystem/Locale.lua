@@ -138,8 +138,10 @@ local enUS = {
   ["%d 人"] = "%d crafter(s)", ["|cff808080无人|r"] = "|cff808080none|r", ["金起|r"] = "g up|r",
   ["先选专业，再选配方。“无人”表示还不知道谁会做，可以发给所有人或公会。"] =
     "Pick a profession, then a recipe. \"none\" means no known crafter yet; send it to everyone or your guild.",
-  ["还没有配方数据：打开一次你的专业窗口，或等其他插件用户上线同步。"] =
-    "No recipes yet: open one of your profession windows, or wait for other addon users to sync.",
+  ["|cff808080没看到想要的专业或配方：要等有这个专业的角色打开过专业窗口，再经由在线的插件用户传过来。|r"] =
+    "|cff808080Missing a profession or recipe? A character with that profession has to open its window first; it then passes along through online addon users.|r",
+  ["还没有配方。配方不是插件自带的：装了插件的玩家打开某个专业的窗口时，插件读到这个专业的全部配方，再经由在线的插件用户一个传一个地同步过来。\n\n打开一次你自己的专业窗口，或者等有对应专业的插件用户上线后，配方就会出现。"] =
+    "No recipes yet. They don't come with the addon: when an addon user opens a profession window, the addon reads all of that profession's recipes, and they pass from one online addon user to the next until they reach you.\n\nOpen one of your own profession windows, or wait for addon users who have the profession to come online.",
   ["材料（每件）。勾选你打算自备的，仅供工匠参考："] = "Reagents per item; tick the ones you bring:",
   [" |cffaaaaaa（来自工匠的专业窗口）|r"] = " |cffaaaaaa(from a crafter's profession window)|r",
   ["客户端没有返回这个配方的材料。"] = "The client gave no reagents for this recipe.",

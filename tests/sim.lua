@@ -1037,6 +1037,14 @@ local all = table.concat(shown, " ")
 check(all:find("Shirts", 1, true) and all:find("Bags", 1, true), "its categories have English names")
 check(not all:find("[\228-\233][\128-\191][\128-\191]"), "and no Chinese shows anywhere: " .. all:sub(1, 120))
 
+-- A new user with no recipes yet is told where they come from
+local ivy = newClient("Ivy Ma", {})
+ivy.fire("ADDON_LOADED", "ForeverOrderSystem")
+ivy.fire("PLAYER_LOGIN")
+ivy.slash("")
+ivy.click("下单")
+check(ivy.sees("配方不是插件自带的") and ivy.sees("经由在线的插件用户"), "an empty order list explains how recipes arrive")
+
 -- Recipes an older client relayed under a profession's name, without categories, take
 -- their key and categories from a player who sends that profession's window
 local gil = newClient("Gil Wen", { skillNames = { [197] = "裁缝" }, db = { catalog = { [101] = "裁缝", [102] = "裁缝" } } })
