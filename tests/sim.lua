@@ -77,6 +77,9 @@ local function newClient(name, opts)
       if k == "Hide" then return function(self) self.shown = false end end
       if k == "SetShown" then return function(self, v) self.shown = v and true or false end end
       if k == "IsShown" then return function(self) return self.shown end end
+      if k == "SetPoint" then
+        return function(self, point, rel, relPoint, x, y) self.anchor = { point, rel, relPoint, x, y } end
+      end
       if k == "IsVisible" then
         return function(self)
           local p = self
@@ -1149,5 +1152,31 @@ check(not deePanel.shown, "nor while the game's window is parked out of sight")
 parking.shown = true
 deeEvents.CraftHidden()
 check(deePanel.shown, "the game's window in sight, without Daylight UI's, has the panel")
+check(deePanel.anchor[2] == game and deePanel.anchor[4] == 44, "beside the game's window, past its profession tabs")
+
+-- Glowey's Recipes' own window, the game's kept open behind it: the panel sits beside that one
+local gloweyWindow = dee.env.CreateFrame("Frame")
+gloweyWindow.shown = false
+dee.env.DaylightRecipesWindow = gloweyWindow
+dee.fire("TRADE_SKILL_LIST_UPDATE")
+gloweyWindow.shown = true
+gloweyWindow.scripts.OnShow(gloweyWindow)
+check(deePanel.shown and deePanel.anchor[2] == gloweyWindow, "Glowey's Recipes' window, once shown, has the panel beside it")
+-- dragged, it stays where the player put it, relative to that window
+local function at(f, left, top, right) f.GetLeft = function() return left end f.GetTop = function() return top end
+  f.GetRight = function() return right end f.GetEffectiveScale = function() return 1 end end
+at(gloweyWindow, 100, 700, 800)
+at(deePanel, 900, 650, 1180)
+deePanel.scripts.OnDragStop(deePanel)
+check(deePanel.anchor[2] == gloweyWindow and deePanel.anchor[4] == 100 and deePanel.anchor[5] == -50,
+  "a dragged panel keeps its spot as an offset from the window")
+dee.fire("TRADE_SKILL_LIST_UPDATE")
+check(deePanel.anchor[4] == 100 and deePanel.anchor[5] == -50, "and stays there as the window updates")
+at(deePanel, 810, 705, 1090)
+deePanel.scripts.OnDragStop(deePanel)
+check(deePanel.anchor[4] == 8 and deePanel.anchor[5] == 0, "dropped near where it starts, it snaps back beside the window")
+gloweyWindow.shown = false
+gloweyWindow.scripts.OnHide(gloweyWindow)
+check(deePanel.anchor[2] == game, "with Glowey's Recipes' window closed, it goes back beside the game's")
 
 print(passed .. " checks passed")

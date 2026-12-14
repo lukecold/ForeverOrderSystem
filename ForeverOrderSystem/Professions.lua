@@ -54,10 +54,23 @@ local function daylightOpen()
   return pane ~= nil and pane:IsVisible()
 end
 
+-- The profession window the player sees, beside which the panel sits: Glowey's Recipes' own
+-- window while it is open (it keeps the game's open but see-through, off screen), else the
+-- game's when it is really shown (Daylight UI keeps it open under a hidden frame).
+local function host()
+  local glowey = _G.DaylightRecipesWindow
+  if type(glowey) == "table" and type(glowey.IsVisible) == "function" and glowey:IsVisible() then
+    return glowey, "glowey"
+  end
+  local frame = _G.ProfessionsFrame
+  if frame and frame:IsVisible() then return frame, "game" end
+  return nil
+end
+
 local function wanted()
   local frame = _G.ProfessionsFrame
-  -- IsVisible: Daylight UI keeps the game's window open under a hidden frame
-  if not (frame and frame:IsVisible()) or daylightOpen() then return false end
+  -- the game's window runs the trade skill whichever window shows it
+  if not (frame and frame:IsShown()) or not host() or daylightOpen() then return false end
   local page = frame.CraftingPage
   if page and not page:IsShown() then return false end
   return ownProfession()
@@ -170,6 +183,14 @@ local function buildPanel()
   if f.Inset then f.Inset:Hide() end
   f:SetSize(W, H)
   f:EnableMouse(true)
+  f:SetMovable(true)
+  f:SetClampedToScreen(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", f.StartMoving)
+  f:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    P.dropped()
+  end)
   if f.SetTitle then f:SetTitle(L["代工订单"]) end
   f:Hide()
   if f.CloseButton then f.CloseButton:HookScript("OnClick", function() dismissed = true end) end
@@ -220,11 +241,57 @@ local function paint(f, rid)
   f.view:SetShown(#rows > 0)
 end
 
+
+-- Where the panel starts, from its window's top right: the game's has profession tabs
+-- hanging off its right edge.
+local GAP = { game = 44, glowey = 8 }
+local SNAP = 16   -- dropped this close to where it starts, it goes back there
+
+-- Beside the window the player sees, where the player last dragged it or where it starts;
+-- kept relative to that window, so it follows when the window moves.
+local function place()
+  local h, kind = host()
+  if not h or not panel then return end
+  local off = ns.db.panelOffset and ns.db.panelOffset[kind]
+  panel:ClearAllPoints()
+  panel:SetPoint("TOPLEFT", h, "TOPRIGHT", off and off.x or GAP[kind], off and off.y or 0)
+end
+
+-- After a drag: the spot as an offset from the window, in the panel's own units.
+function P.dropped()
+  local h, kind = host()
+  if not h or not panel then return end
+  local ps, hs = panel:GetEffectiveScale(), h:GetEffectiveScale()
+  local x = (panel:GetLeft() * ps - h:GetRight() * hs) / ps
+  local y = (panel:GetTop() * ps - h:GetTop() * hs) / ps
+  ns.db.panelOffset = ns.db.panelOffset or {}
+  if math.abs(x - GAP[kind]) < SNAP and math.abs(y) < SNAP then
+    ns.db.panelOffset[kind] = nil
+  else
+    ns.db.panelOffset[kind] = { x = math.floor(x + 0.5), y = math.floor(y + 0.5) }
+  end
+  if panel.SetUserPlaced then panel:SetUserPlaced(false) end
+  place()
+end
+
+-- Glowey's Recipes makes its window when it first needs it: once it is there, its showing
+-- and hiding move the panel to it and back.
+local gloweyHooked = false
+local function watchGlowey()
+  local glowey = _G.DaylightRecipesWindow
+  if gloweyHooked or type(glowey) ~= "table" or type(glowey.HookScript) ~= "function" then return end
+  gloweyHooked = true
+  glowey:HookScript("OnShow", function() P.render() end)
+  glowey:HookScript("OnHide", function() P.render() end)
+end
+
 function P.render()
   -- another addon may load the profession window before our saved data is read
   if not ns.db then return end
+  watchGlowey()
   if panel then
     if wanted() and not dismissed then
+      place()
       panel:Show()
       paint(panel, selectedRecipe())
     else
@@ -234,18 +301,9 @@ function P.render()
   if pane and pane:IsShown() and ownProfession() then paint(pane, daylightRecipe) end
 end
 
-local function place()
-  local frame = _G.ProfessionsFrame
-  if not frame or not panel then return end
-  panel:ClearAllPoints()
-  -- past the profession tabs that hang off the window's right edge
-  panel:SetPoint("TOPLEFT", frame, "TOPRIGHT", 44, 0)
-end
-
 local function attach()
   if panel or not _G.ProfessionsFrame then return end
   panel = buildPanel()
-  place()
   local refresh = function() P.render() end
   if EventRegistry and EventRegistry.RegisterCallback then
     for _, event in ipairs({ "ProfessionsFrame.Show", "ProfessionsFrame.Hide", "Professions.ProfessionSelected",
