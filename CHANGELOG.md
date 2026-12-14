@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1
+
+- The panel beside the profession window can be dragged; it keeps its spot relative to that window and
+  snaps back when dropped near where it starts.
+- With Glowey's Recipes' own profession window open, the panel sits beside that window.
+
 ## 1.3.0
 
 - Reference prices on the order form: each reagent's Auction House price, the reagents' cost per item
