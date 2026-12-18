@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.2
+
+- A client in a language other than Chinese or English shows English, and no longer passes the game's
+  profession and recipe-category names on in its own language; each player names them from their own
+  client. An English client keeps out such names in another script that older versions send.
+
 ## 1.3.1
 
 - The panel beside the profession window can be dragged; it keeps its spot relative to that window and
