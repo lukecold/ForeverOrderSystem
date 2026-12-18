@@ -65,8 +65,16 @@ def load_english():
 ENGLISH = load_english()
 
 
+# Every client but a Chinese one shows the English texts (deDE stands for the other languages).
+LOCALES = ("zhCN", "enUS", "deDE")
+
+
+def english(locale):
+    return locale not in ("zhCN", "zhTW")
+
+
 def translate(text, locale):
-    if locale != "enUS":
+    if not english(locale):
         return text
     if text in ENGLISH:
         return ENGLISH[text]
@@ -114,7 +122,7 @@ class Screen:
         except SystemExit:
             # a reagent row: English puts the count first (ns.reagent)
             name, mark, n = text.rpartition("×")
-            if not (self.locale == "enUS" and mark and n.isdigit()):
+            if not (english(self.locale) and mark and n.isdigit()):
                 raise
             target = self.find("%sx %s" % (n, ENGLISH.get(name, name)), kind)
         self.actions.append("click %d" % target["id"])
@@ -180,7 +188,7 @@ def wrong_language(data, locale):
         if it["kind"] not in ("text", "button", "tab"):
             continue
         shown = plain(it.get("text", ""))
-        if (CJK if locale == "enUS" else LATIN).search(shown):
+        if (CJK if english(locale) else LATIN).search(shown):
             found.append(shown)
     return found
 
@@ -247,7 +255,7 @@ def main():
     total = 0
     for name, steps in SCREENS.items():
         screen = "professions" if name.startswith("专业窗口") else ""
-        for locale in ("zhCN", "enUS"):
+        for locale in LOCALES:
             total += report(name, Screen(steps, locale, screen).data, locale)
     sys.exit(1 if total else 0)
 

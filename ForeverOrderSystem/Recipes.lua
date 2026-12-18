@@ -28,10 +28,15 @@ function Recipes.profKey(skillLine, name)
   return name
 end
 
--- A name in this client's language: Chinese on a Chinese client, none on another.
+-- A name another player passed on, kept only in this client's language: Chinese on a Chinese
+-- client, else English. Latin letters and punctuation stand for English: a client in another
+-- language passes on no names, but older versions did. Refused by their UTF-8 lead byte:
+-- Greek to Arabic (CE-DF), Indic to Georgian (E0-E1), kana, CJK and Hangul (E3-ED), and the
+-- rest (EE-F4); E2, punctuation such as "–" and "’", stays.
 function ns.ourLanguage(name)
   local chinese = name:find("[\228-\233][\128-\191][\128-\191]") ~= nil
-  return chinese == ns.CHINESE
+  if ns.CHINESE then return chinese end
+  return not name:find("[\206-\225\227-\244]")
 end
 
 local profNames = {}

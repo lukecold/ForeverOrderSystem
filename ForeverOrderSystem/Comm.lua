@@ -256,7 +256,7 @@ end
 -- A profession as it travels: its key, and its name in our language after a "~".
 local function profField(key)
   if not key:match("^s%d+$") then return (ns.Codec.esc(key):gsub("[=,~]", "")) end
-  local name = ns.db.profNames[key] or ns.Recipes.profName(key)
+  local name = ns.SHARES_NAMES and (ns.db.profNames[key] or ns.Recipes.profName(key)) or ""
   return (ns.Codec.esc(key .. "~" .. name):gsub("[=,]", ""))
 end
 
@@ -481,7 +481,8 @@ local function sendCatalog(target)
   table.sort(keys)
   for _, key in ipairs(keys) do
     local c = ns.Recipes.category(key)
-    if c then Comm.send(target, "CK;" .. key .. ";" .. c.o .. ";" .. ns.Codec.esc(ns.clip(c.n, 40)), true) end
+    local name = ns.SHARES_NAMES and c and c.n or ""
+    if c then Comm.send(target, "CK;" .. key .. ";" .. c.o .. ";" .. ns.Codec.esc(ns.clip(name, 40)), true) end
   end
 end
 
@@ -552,11 +553,11 @@ handlers.LF = function(sender, rest)
 end
 
 handlers.CK = function(sender, rest)
-  local key, order, name = rest:match("^(%w+);(%d+);(.+)$")
+  local key, order, name = rest:match("^(%w+);(%d+);(.*)$")
   if not key or #key > 12 or ns.db.categories[key] then return end
   name = ns.clip(ns.Codec.unesc(name), 40)
-  -- a name in another language stays out: the category shows without one until we read it
-  ns.db.categories[key] = { n = ns.ourLanguage(name) and name or nil, o = math.min(tonumber(order), 100000) }
+  -- a name in another language, or none, stays out: the category is named from our client
+  ns.db.categories[key] = { n = name ~= "" and ns.ourLanguage(name) and name or nil, o = math.min(tonumber(order), 100000) }
   ns.refresh()
 end
 

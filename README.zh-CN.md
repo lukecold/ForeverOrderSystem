@@ -60,12 +60,12 @@
 
 ## 语言
 
-简体中文和英文：中文客户端只显示中文，其他客户端只显示英文。全部文字都在 `ForeverOrderSystem/Locale.lua` 里；要加一种语言，把英文表复制到你的客户端语言代码下，翻译各项的值即可。
+简体中文和英文：中文客户端只显示中文，其他客户端只显示英文。配方、物品、专业和配方分类这些游戏自带的名字用你客户端的语言；别的玩家只有用中文或英文客户端时才会把这些名字同步过来。全部文字都在 `ForeverOrderSystem/Locale.lua` 里；要加一种语言，把英文表复制到你的客户端语言代码下，翻译各项的值即可。
 
 ## 开发
 
 - 测试：`luajit tests/run.lua`、`luajit tests/sim.lua`（多个客户端完整走一遍流程）和 `luajit tests/locale.lua`（翻译）。
-- `python3 -I tools/preview/overlaps.py` 在中文和英文下检查每个界面：文字重叠、文字放不下、出现另一种语言。
+- `python3 -I tools/preview/overlaps.py` 在中文、英文和德文（代表其他语言，它们显示英文）下检查每个界面：文字重叠、文字放不下、出现另一种语言。
 - `python3 tools/preview/server.py` 在 http://127.0.0.1:8765 提供界面的实时预览（直接运行插件自己的代码）；`python3 -I tools/preview/screenshot.py zhCN` 用游戏自己的界面贴图生成上面的截图，贴图需先用 `python3 -I tools/preview/fetch_art.py` 下载（不进仓库）。
 - 推送 `v*` 标签会自动测试、打包，并发布到 CurseForge 和 GitHub。
 

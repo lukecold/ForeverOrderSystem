@@ -74,7 +74,7 @@ fills the mail in; you press Send. Opening the mailbox reads the other side's ma
 
 ## Languages
 
-Simplified Chinese and English: a Chinese client shows only Chinese, every other client only English.
+Simplified Chinese and English: a Chinese client shows only Chinese, every other client only English. Names that come from the game (recipes, items, professions, recipe categories) are in your client's language; other players pass theirs on only from a Chinese or English client.
 `ForeverOrderSystem/Locale.lua` holds every text; to add a language, copy its English table under your
 client's locale code and translate the values.
 
@@ -82,7 +82,7 @@ client's locale code and translate the values.
 
 - `luajit tests/run.lua`, `luajit tests/sim.lua` (several clients playing it through) and
   `luajit tests/locale.lua` (translations).
-- `python3 -I tools/preview/overlaps.py` checks every screen, in Chinese and in English, for overlapping
+- `python3 -I tools/preview/overlaps.py` checks every screen, in Chinese, English and German (standing for the other languages, which show English), for overlapping
   text, text cut short and text in the wrong language.
 - `python3 tools/preview/server.py` serves a live preview of the windows at http://127.0.0.1:8765, drawn
   from the addon's own code; `python3 -I tools/preview/screenshot.py enUS` writes the pictures above with

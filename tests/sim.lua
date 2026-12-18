@@ -53,7 +53,7 @@ SKILL_LINES = { [197] = "Tailoring", [185] = "Cooking" }
 CATEGORIES = { [1] = { name = "Bags", uiOrder = 2 }, [2] = { name = "Shirts", uiOrder = 1 } }
 
 local function newClient(name, opts)
-  local c = { name = name, online = true, widgets = {}, chat = {}, eventFrames = {}, filters = {}, mailOpen = false }
+  local c = { name = name, online = true, widgets = {}, chat = {}, eventFrames = {}, filters = {}, mailOpen = false, sent = {} }
   local env = setmetatable({}, { __index = _G })
   c.env = env
   env._G = env
@@ -299,6 +299,7 @@ local function newClient(name, opts)
     SendAddonMessage = function(prefix, msg, chatType, target)
       assert(chatType == "WHISPER", "only whispers are sent")
       assert(#msg <= 255, "message too long")
+      c.sent[#c.sent + 1] = msg
       local peer = clients[target]
       timers[#timers + 1] = { at = clock + 0.05, fn = function()
         if peer and peer.online then
@@ -1039,6 +1040,40 @@ end
 local all = table.concat(shown, " ")
 check(all:find("Shirts", 1, true) and all:find("Bags", 1, true), "its categories have English names")
 check(not all:find("[\228-\233][\128-\191][\128-\191]"), "and no Chinese shows anywhere: " .. all:sub(1, 120))
+
+-- A client in another language shows the addon in English, and passes on none of its own
+-- names: the English player keeps naming things from its own client
+local de = newClient("Dirk Vogt", { guild = { "Eve Ray" }, locale = "deDE", recipes = MATS, profession = "Schneiderei",
+  skillNames = { [197] = "Schneiderei" }, categories = { [1] = { name = "Taschen", uiOrder = 2 }, [2] = { name = "Hemden", uiOrder = 1 } } })
+de.fire("PLAYER_LOGIN")
+de.fire("TRADE_SKILL_SHOW")
+advance(30)
+de.slash("")
+check(de.find("New order") ~= nil and de.find("下单") == nil, "a German client shows the addon in English")
+de.sent = {}
+de.fire("CHAT_MSG_ADDON", "FOS1PvE", "QC", "WHISPER", "Eve Ray")
+advance(10)
+local deSent = table.concat(de.sent, "\n")
+check(deSent:find("C;s197~=", 1, true) and deSent:find("CK;", 1, true), "it sends its catalog and categories by key")
+check(not deSent:find("Schneiderei", 1, true) and not deSent:find("Taschen", 1, true), "with none of its German names")
+local enNames = {}
+for _, c in pairs(en.db.categories) do enNames[#enNames + 1] = c.n or "" end
+check(en.db.profNames.s197 ~= "Schneiderei" and not table.concat(enNames, ","):find("Taschen", 1, true),
+  "the English client gets no German names from it: " .. table.concat(enNames, ","))
+-- an older version still passes them on: a name in another script stays out, an English
+-- one is kept, punctuation and accents included
+local function categoryAt(c, key, name, from)
+  c.fire("CHAT_MSG_ADDON", "FOS1PvE", "CK;" .. key .. ";4;" .. name, "WHISPER", from)
+  return c.db.categories[key] and c.db.categories[key].n
+end
+for key, name in pairs({ c80 = "Сумки", c81 = "가방", c82 = "背包", c83 = "かばん", c84 = "Τσάντες", c85 = "حقائب" }) do
+  check(categoryAt(en, key, name, "Dirk Vogt") == nil, "the English client keeps out a category named " .. name)
+end
+for key, name in pairs({ c90 = "Enchant – Weapon", c91 = "Kel’Thuzad’s Gear", c92 = "Café Recipes", c93 = "Bags & Boxes" }) do
+  check(categoryAt(en, key, name, "Zhu Li") == name, "the English client keeps an English category named " .. name)
+end
+check(categoryAt(zh, "c94", "背包（大）", "Eve Ray") == "背包（大）", "the Chinese client keeps a Chinese name")
+check(categoryAt(zh, "c95", "Bags", "Eve Ray") == nil, "and keeps out an English one")
 
 -- A new user with no recipes yet is told where they come from
 local ivy = newClient("Ivy Ma", {})

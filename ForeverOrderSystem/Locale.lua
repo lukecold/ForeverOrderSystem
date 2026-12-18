@@ -1,8 +1,8 @@
 local _, ns = ...
 
 -- Every piece of text the addon shows goes through ns.L. The source text is Chinese: a
--- Chinese client (zhCN, zhTW) shows it as written, every other client shows the English
--- below. A key missing here would leave Chinese on an English client; tests/locale.lua
+-- Chinese client (zhCN, zhTW) shows it as written, every other client, whatever its
+-- language, shows the English below. A key missing here would leave Chinese on an English client; tests/locale.lua
 -- fails on any.
 --
 -- To translate: copy enUS into a table for your client's GetLocale() code, translate the
@@ -234,6 +234,9 @@ local CHINESE = { zhCN = true, zhTW = true }
 local locale = GetLocale and GetLocale() or "enUS"
 
 ns.CHINESE = CHINESE[locale] == true
+-- The game's own names (professions, recipe categories) come in the client's language: only a
+-- Chinese or English client's are passed on, the two languages the addon speaks.
+ns.SHARES_NAMES = ns.CHINESE or locale == "enUS" or locale == "enGB"
 ns.EN = enUS
 ns.L = setmetatable({}, { __index = function(_, key)
   if ns.CHINESE then return key end
